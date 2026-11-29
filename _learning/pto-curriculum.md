@@ -6,7 +6,7 @@ permalink: /learning/pto-curriculum/
 
 # PTO 全栈课程账本
 
-最后更新：2026-11-28。
+最后更新：2026-11-29。
 
 ## 总体路线
 
@@ -19,7 +19,7 @@ permalink: /learning/pto-curriculum/
 7. simpler Host/AICPU/AICore runtime、TensorMap/RingBuffer
 8. pypto-lib kernel/模型、Golden、性能与 serving 集成
 
-当前阶段：课程 110 已把 paired NPU benchmark 的可比性前提显式化：当前 CI 有 per-case build-root 隔离、compiled-spec ABI 校验、logical→physical device mapping 与 raw rank grid，但尚未封存实际 loaded artifact/input/Golden digest，也没有 before/after clock/temperature/ECC/reset/firmware health snapshot。本章提出 `NpuCohortManifestV1` 的 canonical identity/evidence/seal 边界；下一步课程 111 将闭合 manifest join、missing telemetry、worker crash 与 pair-level fail-closed。
+当前阶段：课程 111 已把课程 110 的 canonical manifest 推进到事务终态：沿 `request.pt → outputs.pt → Golden → BenchmarkStats → raw-result.json` 追踪真实对象链，定义 A/B 字段级 allowlist join、worker terminal 与 coordinator-owned `MISSING`、duplicate/conflict、immutable pair seal 及整 pair fail-closed。当前 main 仍只有单 case correctness/timing gate与发布链；下一步课程 112 研究 atomic pair publication、WAL/index 与 coordinator crash replay。
 
 ## 已完成章节
 
@@ -135,6 +135,7 @@ permalink: /learning/pto-curriculum/
 | 2026-11-27 | PTO NPU Cohort 配对：AB/BA 去漂移与多卡聚合语义 | raw rank grid → metric/aggregation → AB/BA pair → paired effect → health/artifact manifest | [课程 109]({% post_url 2026-11-27-pto-npu-cohort-pairing-drift-multicard-aggregation %}) |
 
 | 2026-11-28 | PTO NPU Cohort Manifest：Artifact Digest 与 Health Snapshot 的 Canonical Seal | prepared artifact/data → allocation map → before/after health → raw grid → canonical seal | [课程 110]({% post_url 2026-11-28-pto-npu-cohort-manifest-artifact-health-seal %}) |
+| 2026-11-29 | PTO NPU Cohort Seal：Manifest Join、Missing Telemetry 与 Pair-level Fail-closed | request/output → Golden/raw grid → attempt terminal → canonical join → immutable pair seal | [课程 111]({% post_url 2026-11-29-pto-npu-cohort-seal-manifest-join-fail-closed %}) |
 
 ## ISA 知识地图
 
@@ -2650,3 +2651,53 @@ permalink: /learning/pto-curriculum/
 | hw-native-sys/pypto-serving | 无新增 | serving/request/KV 不提前扩展 |
 
 - 下一章：**NPU Cohort Seal——Manifest Join、Missing Telemetry 与 Pair-level Fail-closed。**
+
+## 课程 111 增量（2026-11-29）
+
+- 文章：[PTO NPU Cohort Seal：Manifest Join、Missing Telemetry 与 Pair-level Fail-closed]({% post_url 2026-11-29-pto-npu-cohort-seal-manifest-join-fail-closed %})。
+- 源码基线：pypto-lib [`1b3a89b3b607`](https://github.com/hw-native-sys/pypto-lib/commit/1b3a89b3b6073e783585edaf36af2243e2c3dd28)，相对课程 110 的 [`dcfa6d601d91`](https://github.com/hw-native-sys/pypto-lib/commit/dcfa6d601d91b1e4f0cb21b0183a8ea8462f0621) 前进 [9 个提交](https://github.com/hw-native-sys/pypto-lib/compare/dcfa6d601d91b1e4f0cb21b0183a8ea8462f0621...1b3a89b3b6073e783585edaf36af2243e2c3dd28)。新增 DSpark proposal-first decode 与 Qwen smoke 未改变本章直接研究的 device/perf CI 发布链。
+- 所选仓库：仅 `hw-native-sys/pypto-lib`。其他固定仓库没有提供能闭合 manifest join、worker terminal 与 pair publication 的直接已合入实现；不机械扩仓。
+- 课程位置：`Golden correctness → raw rank grid → canonical manifest → A/B attempt terminal → manifest join → pair seal → atomic replay（待下章）`。
+- 新覆盖文件与符号：
+  - `.github/scripts/run_device_tests.py::{run_case,write_results,main}`：expected case set、`missing/pass/fail`、temp+replace 进度快照与 4500s entry containment。
+  - `.github/scripts/ci_device.py::{prepare_dispatch,submit_dispatch,execute}`：`request.pt`、logical→physical map、ABI validation、`outputs.pt` 回传与临时目录生命周期。
+  - `.github/scripts/ci_perf.py::{benchmark_payload,make_capture,run_case,checked_benchmark,rank_median,run_ci}`：Golden-gated raw grid、timing fail-closed、单 case metric与artifact copy。
+  - `tests/golden/test_runner.py::TestBenchReports`：两 rank/两 round raw samples、multi-dispatch AICore wall聚合与per-rank/headline差异。
+  - 合入 [PR #1992](https://github.com/hw-native-sys/pypto-lib/pull/1992)：host prepare与device allocation解耦、真实output回传与原entry Golden验证。
+- 新确认不变量：
+  1. pair join应分为`join_key/cohort_key/variant_key`；variant差异仅由experiment spec字段级allowlist允许，双方仍须匹配expected digest。
+  2. worker只发布自身`COMPLETE/FAILED`；无terminal的进程退出由持有expected set/deadline的coordinator合成`MISSING`。
+  3. output、Golden、raw grid完整但mandatory after health缺失时，整pair仍无效；不能将telemetry缺失降级为warning。
+  4. pair是最小统计单位；任一侧missing/failed/health-invalid/identity-conflict都不生成effect、CI或回归结论。
+  5. attempt内的artifact/input/allocation/health/raw evidence不能跨retry拼接；retry必须新attempt identity。
+  6. 相同identity+相同digest为幂等duplicate；相同identity+不同digest为conflict并隔离，禁止last-writer-wins。
+  7. terminal与seal不可原地重开；late completion只作诊断，derived report可由immutable seals重建。
+  8. hash/telemetry位于timed region外；before在warmup前、after在最后measured dispatch及device synchronize后。
+- 具体演算：A5、8 cards、384 tokens、EP8、96 experts、12 experts/rank，router有效`[384,96]`置于`[384,128]`Tile envelope。B0 raw grid完整但after health缺rank6，B1只有99/100 rounds；A0/B0与A1/B1都必须INVALID，不能跨attempt拼B0 health与B1 timing。
+- 测试事实与缺口：Golden runner tests证明raw结构和聚合量可重算、ABI mismatch在dispatch前失败；当前code search未发现device/perf CI scripts直接单测，也没有canonical join、partial telemetry、worker crash、duplicate/conflict、atomic publish、late terminal与crash replay测试。
+- 事实/建议边界：当前main已有单casecorrectness/timing gate、`results.tsv`进度快照和artifact copy；`NpuAttemptTerminal/NpuCohortSeal`、canonical join、coordinator MISSING、atomic seal与WAL均为基于当前边界的建议协议，不是已合入API。
+- 新知识债：telemetry adapter与平台policy；stable device identity；loaded-file census；canonical JSON/digest；attempt/pair atomic writer；content-addressed GC；coordinator deadline；late terminal store；WAL/index；真机crash injection。
+
+### ISA 知识地图增量
+
+| 连接 | 本章已确认 | 尚未闭合 |
+| --- | --- | --- |
+| TensorSpec/compiled ABI → attempt identity | request重建shape/dtype/resident并在dispatch前校验ABI | 实际loaded bytes/toolchain/runtime canonical digest |
+| Tile/kernel output → correctness evidence | output回host，由原entry Golden消费后才能进入benchmark | output/evidence content digest与durable引用 |
+| raw rank grid → pair evidence | rounds/ranks/dispatch完整且timing有效才可作为单侧evidence | A/B pair join、paired effect与confidence interval |
+| before/after health → cohort validity | snapshot缺任一rank使整pair无效；不以零值伪装unsupported | adapter、scope/unit、firmware/platform calibrated policy |
+| attempt terminal → pair seal | expected roles固定；duplicate幂等、conflict隔离、late terminal不重开 | atomic publish、WAL/index、crash replay与GC |
+
+### 仓库覆盖矩阵增量
+
+| 仓库 | 本章增量 | 当前覆盖状态 |
+| --- | --- | --- |
+| hw-native-sys/pto-isa | 无新增指令；沿用Tile valid shape/layout/location语义 | ISA核心地图保持；本章补运行证据事务 |
+| hw-native-sys/PTOAS | 无新增；toolchain/artifact digest作为join identity待封存 | SIM/StatisticalSeal parent evidence沿用 |
+| hw-native-sys/pypto | 无新增 | IR/compile identity后续跨仓验证 |
+| hw-native-sys/simpler | 无新增 | runtime telemetry/loaded-file census仍待确认 |
+| hw-native-sys/pypto-lib | request/output、Golden、raw grid、single-case gate与建议pair seal | 本章唯一主仓；atomic replay待补 |
+| hw-native-sys/pypto-serving | 无新增 | serving/request/KV不提前扩展 |
+
+- 下一章：**NPU Cohort Replay——Atomic Pair Publication、WAL 与 Coordinator Crash Recovery。**
+
