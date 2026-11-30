@@ -6,7 +6,7 @@ permalink: /learning/pto-curriculum/
 
 # PTO 全栈课程账本
 
-最后更新：2026-11-29。
+最后更新：2026-11-30。
 
 ## 总体路线
 
@@ -19,7 +19,7 @@ permalink: /learning/pto-curriculum/
 7. simpler Host/AICPU/AICore runtime、TensorMap/RingBuffer
 8. pypto-lib kernel/模型、Golden、性能与 serving 集成
 
-当前阶段：课程 111 已把课程 110 的 canonical manifest 推进到事务终态：沿 `request.pt → outputs.pt → Golden → BenchmarkStats → raw-result.json` 追踪真实对象链，定义 A/B 字段级 allowlist join、worker terminal 与 coordinator-owned `MISSING`、duplicate/conflict、immutable pair seal 及整 pair fail-closed。当前 main 仍只有单 case correctness/timing gate与发布链；下一步课程 112 研究 atomic pair publication、WAL/index 与 coordinator crash replay。
+当前阶段：课程 112 将课程 111 的 immutable pair seal 推进到 crash-safe publication：以 dispatch 前 durable `AttemptIntent` 固定 expected set，以 immutable terminal 收敛单侧事实，并把完成 file `fsync`、atomic replace 与 parent-directory `fsync` 的 `PairSeal` 作为唯一权威终态；report/index 可重建，WAL 只记录意图与接受事件，不能与 seal 竞争真相源。当前 main 仍只有 `results.tsv` 进度快照、逐文件 perf 发布和单文件 atomic helper；下一步课程 113 研究 loaded binary、toolchain/runtime identity 与 replayable artifact attestation。
 
 ## 已完成章节
 
@@ -136,12 +136,14 @@ permalink: /learning/pto-curriculum/
 
 | 2026-11-28 | PTO NPU Cohort Manifest：Artifact Digest 与 Health Snapshot 的 Canonical Seal | prepared artifact/data → allocation map → before/after health → raw grid → canonical seal | [课程 110]({% post_url 2026-11-28-pto-npu-cohort-manifest-artifact-health-seal %}) |
 | 2026-11-29 | PTO NPU Cohort Seal：Manifest Join、Missing Telemetry 与 Pair-level Fail-closed | request/output → Golden/raw grid → attempt terminal → canonical join → immutable pair seal | [课程 111]({% post_url 2026-11-29-pto-npu-cohort-seal-manifest-join-fail-closed %}) |
+| 2026-11-30 | PTO NPU Cohort Replay：Atomic Pair Publication、WAL 与 Crash Recovery | durable intent → immutable terminals → atomic PairSeal → rebuildable index → crash replay | [课程 112]({% post_url 2026-11-30-pto-npu-cohort-replay-atomic-pair-publication %}) |
 
 ## ISA 知识地图
 
 | 主题 | 已确认结论 | 状态 |
 | --- | --- | --- |
 | NPU Cohort Manifest | compiled-spec ABI 只证明可调用，loaded artifact bytes digest 才证明执行身份；`TASK_DEVICE` 的 logical/physical map 不等于 stable device identity；before/after health 与 raw grid 必须在同 allocation 内闭环，hash/telemetry 位于 timed region 外；mandatory evidence 缺失使整个 pair invalid | 当前 main 有 build-root 隔离、ABI/map/raw-grid 锚点；canonical digest、telemetry adapter、policy 与 crash-safe seal 待实现 |
+| NPU Cohort Replay | dispatch 前 durable intent 固定 expected set；terminal 不可变；`PairSeal` 完成 file `fsync`、atomic replace 与 parent-directory `fsync` 后成为权威终态；index/report 可由 seal 重建，WAL 不与 seal 竞争真相源 | 当前 main 只有 results 快照、逐文件 perf 发布与单文件 atomic helper；PairSeal/WAL/CAS/crash harness 待实现 |
 | VMI loop layout 与 group-slot | `scf.for` init/iter_arg/yield/result 必须共享 layout；`group_slots<G,K,LS>` 只给映射 lane 语义，carrier 数为 `ceil(G/K)`；VMI 1:N physicalization 改变 VPTO value arity，不等于硬件寄存器编号分配 | PTOAS assignment→VPTO carrier 已闭合；Mask专项、partial packet、allocator/spill 待补 |
 | VPTO carrier live range 与 register pressure | `VRegType`/`MaskType` 分别贡献 vector/predicate 1 单位；bitcast 共享 pressure representative；last use 与 live-through 决定静态峰值。高压 remat 只塑造 live range，提交需二次调度后全部 set 合法且 vector peak 下降；真实编号/spill 留给 Bisheng，stack bytes 不是 spill 证明 | PTOAS scheduler/remat 已闭合；VPTO emission、allocator mapping/spill dump 待补 |
 | PTOAS machine evidence 与 spill Golden | `ET_REL/Machine 1029/symbol` 提供 object/function anchor；stack bytes、VReg/MaskReg total、spill instruction、dynamic traffic 与 ticks 是五个不同证据层。机器证据必须绑定 toolchain/argv/object SHA；不可用必须显式 fail closed | 公开 PTOAS 稳定到 object/resource/SIM；allocator dump、SSA→physical mapping、versioned disassembly 与 dynamic traffic 待补 |
@@ -2700,4 +2702,60 @@ permalink: /learning/pto-curriculum/
 | hw-native-sys/pypto-serving | 无新增 | serving/request/KV不提前扩展 |
 
 - 下一章：**NPU Cohort Replay——Atomic Pair Publication、WAL 与 Coordinator Crash Recovery。**
+
+
+
+## 课程 112 增量（2026-11-30）
+
+- 文章：[PTO NPU Cohort Replay：Atomic Pair Publication、WAL 与 Crash Recovery]({% post_url 2026-11-30-pto-npu-cohort-replay-atomic-pair-publication %})。
+- 源码基线：pypto-lib [`395d61ce8b2e`](https://github.com/hw-native-sys/pypto-lib/commit/395d61ce8b2e55811d2a995877c17a3a155735a8)，相对课程 111 的 [`1b3a89b3b607`](https://github.com/hw-native-sys/pypto-lib/commit/1b3a89b3b6073e783585edaf36af2243e2c3dd28) 前进 [3 个提交](https://github.com/hw-native-sys/pypto-lib/compare/1b3a89b3b6073e783585edaf36af2243e2c3dd28...395d61ce8b2e55811d2a995877c17a3a155735a8)。这些提交调整 V4.1 Engram、Flash pool/SwiGLU/SWA 与 projection/idle-decode/prefill scratch，没有改变本章直接研究的 CI publication 边界。
+- 所选仓库：仅 `hw-native-sys/pypto-lib`。第二仓不会补足该仓已存在的 publisher、atomic helper 与测试证据，因此不机械扩仓。
+- 课程位置：`canonical manifest → attempt terminal → pair seal → durable intent → atomic publication → crash replay → artifact attestation（下一章）`。
+- 新覆盖文件与符号：
+  - [`.github/scripts/run_device_tests.py::{run_case,write_results,main}`](https://github.com/hw-native-sys/pypto-lib/blob/395d61ce8b2e55811d2a995877c17a3a155735a8/.github/scripts/run_device_tests.py)：预建全量 `missing` 快照、主线程收割 future、固定名 temp + replace、4500s entry containment。
+  - [`.github/scripts/ci_perf.py::{write_json,make_capture,checked_benchmark,run_ci}`](https://github.com/hw-native-sys/pypto-lib/blob/395d61ce8b2e55811d2a995877c17a3a155735a8/.github/scripts/ci_perf.py)：Golden/timing gate、`raw-result.json` 与四个 artifact 的逐文件发布、可与 raw 不一致的 `report.md`。
+  - [`models/qwen3_14b/test_paged_attention_pypto.py::_write_json_atomic`](https://github.com/hw-native-sys/pypto-lib/blob/395d61ce8b2e55811d2a995877c17a3a155735a8/models/qwen3_14b/test_paged_attention_pypto.py)：同目录唯一临时文件、flush + file `fsync` + replace；仍缺 parent-directory `fsync`，且只解决单文件原子替换。
+  - [`tests/golden/test_runner.py::TestBenchReports`](https://github.com/hw-native-sys/pypto-lib/blob/395d61ce8b2e55811d2a995877c17a3a155735a8/tests/golden/test_runner.py)：两 rank、两 round、multi-dispatch raw grid 与 AICore wall/per-rank/headline 重算不变量。
+  - 合入证据：[PR #1992](https://github.com/hw-native-sys/pypto-lib/pull/1992)、[PR #1715](https://github.com/hw-native-sys/pypto-lib/pull/1715)、[PR #1982](https://github.com/hw-native-sys/pypto-lib/pull/1982)。
+- 新确认不变量：
+  1. coordinator 必须在 dispatch 前 durable publish `AttemptIntent`；没有 intent 的 crash 不能事后合成 `MISSING`。
+  2. `AttemptTerminal` 按 attempt/role/rank 不可变；同 identity+同 digest 幂等，同 identity+不同 digest fail closed。
+  3. 只有 durable `PairSeal` 是 pair verdict；file `fsync`、same-filesystem atomic replace 与 parent-directory `fsync` 缺一，均不能宣称 crash-safe commit。
+  4. seal 发布是 logical commit；index/report/HTML 是 derived views，丢失后从 immutable seals 重建，不触发 kernel 重跑。
+  5. WAL 的最低职责是保存 intent 与 observer/acceptance 顺序、加速 replay；它不能成为第二个 pair verdict 源。
+  6. WAL frame 至少包含 version、length、sequence、payload digest/CRC；尾部截断可忽略，已接受 identity 的冲突 payload 必须隔离。
+  7. cleanup/GC 失败不能重开已 seal pair；blob 只有在所有 seal 引用可达性确认后才能删除。
+  8. 当前 main 没有 `AttemptIntentV1/PairSealV1`、WAL、CAS、directory-fsync publisher 或 crash harness；以上为基于真实 publication gap 的建议协议。
+- 具体演算：A5、8 cards、384 tokens、EP8、96 experts、12 experts/rank；router `[384,96]` 位于 `[384,128]` envelope。100 rounds × 8 ranks × 2 dispatches 的单个 float64 raw metric至少 12,800 bytes，因此 seal 引用 content-addressed blob，不内嵌 raw grid。C1（A terminal 后、B 前 crash）在 deadline 后 seal 为 B missing；C2（双 terminal 后、seal rename 前 crash）重放 join 并幂等发布；C3（seal durable、index 未更新）只重建 index。
+- 测试事实与缺口：现有 Golden tests 证明 raw 样本顺序与聚合量可重算，也证明 runtime error 会传播；未发现 `run_device_tests.py`、`ci_perf.py` 或 atomic helper 的 power-loss/kill-point 测试。待补 C0–C3 kill matrix、torn WAL、duplicate/conflict、directory-fsync 故障、index rebuild、CAS 引用 GC 与真机 allocation 丢失。
+- 事实/建议边界：代码事实是快照 replace、plain JSON write、逐文件 copy 和单文件 atomic helper；测试事实是 raw grid/aggregation/runtime-error；PairSeal/WAL/replay 是建议设计；掉电后目录项是否持久取决于文件系统与 mount 语义，必须实机 crash test，不能只凭 POSIX 调用顺序断言。
+- 新知识债：canonical schema 与 digest；exclusive create/CAS；WAL framing/compaction；directory-fsync portability；content-addressed blob GC；coordinator lease/deadline；late-terminal diagnostic store；真实 power-loss harness；loaded binary/toolchain/runtime attestation。
+
+### 七篇知识图谱回顾（课程 106–112）
+
+课程 106–112 把证据链从编译期推进到可恢复的设备性能终态：StatisticalSeal 固定统计单元，ISA 带宽与 EP8 router 建立 workload/shape 锚点，AB/BA cohort 消除位置漂移，Manifest 固定 artifact/data/device/health identity，PairSeal 收敛 missing/conflict，而本章用 durable intent 与 atomic publication 封住 coordinator crash。后续路线因此不再回到“再算一个聚合数”，而是先补 loaded artifact identity，再验证 replay 后证据仍指向同一份实际执行物。
+
+### ISA 知识地图增量
+
+| 连接 | 本章已确认 | 尚未闭合 |
+| --- | --- | --- |
+| dispatch → intent | expected roles/ranks、manifest digest、deadline 与 policy 必须先 durable | canonical schema、lease 与跨主机 clock |
+| terminal → pair join | immutable terminal 可幂等接受；冲突不能 last-writer-wins | CAS/exclusive create、late-terminal store |
+| pair join → seal | file fsync + atomic replace + directory fsync 后才是权威 verdict | 文件系统/挂载语义与 power-loss 实测 |
+| seal → report/index | derived view 可重建，丢失不重跑 kernel | scalable index、compaction 与 repair tooling |
+| WAL → replay | 保存 intent/acceptance 顺序并加速恢复，不拥有 verdict | frame schema、CRC、torn-tail 与 snapshotting |
+| seal → CAS/GC | raw grid 以 digest 引用 blob，避免 seal 膨胀 | reachability、retention 与并发 GC |
+
+### 仓库覆盖矩阵增量
+
+| 仓库 | 本章增量 | 当前覆盖状态 |
+| --- | --- | --- |
+| hw-native-sys/pto-isa | 无新增指令；沿用 Tile shape/layout/location 与真实 workload 语义 | ISA 核心地图保持；本章补证据 durability |
+| hw-native-sys/PTOAS | 无新增；object/toolchain identity 留给下一章 | compiler evidence parent 保持 |
+| hw-native-sys/pypto | 无新增 | compile/runtime identity 后续跨仓追踪 |
+| hw-native-sys/simpler | 无新增 | runtime/device artifact census 仍待确认 |
+| hw-native-sys/pypto-lib | results snapshot、perf artifact publisher、atomic JSON helper、Golden raw-grid tests | 本章唯一主仓；PairSeal/WAL/replay 尚未实现 |
+| hw-native-sys/pypto-serving | 无新增 | serving/request/KV 不提前扩展 |
+
+- 下一章：**NPU Artifact Attestation——Loaded Binary、Toolchain/Runtime Identity 与 Replayable Evidence。**
 
