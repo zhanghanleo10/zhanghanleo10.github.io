@@ -7,7 +7,7 @@
 ## 当前阶段
 
 - 阶段 9：测试、性能与故障诊断，聚焦 fatal failure、timeout、资源回收和诊断证据链。
-- 当前主线：第 100 章沿 `PipelineClock calibration → device P2P wait → CUDA Graph replay/synchronize → timeline/result gather → durable terminal accept → AttemptFinal`，建立按所有权边界划分的最小 fault matrix；确认失败 attempt 不得产生 latency，真实 async device error 只能记录 first-observed boundary，而 terminal 在 durable accept 前后崩溃分别对应 `MISSING/ABORTED` 与可存续的 `COMPLETE`。下一章研究 NCCL、Gloo、launcher、sideband 与 cleanup 的跨节点 deadline budget。
+- 当前主线：第 101 章沿 `ParallelConfig → device/CPU ProcessGroup → MultiprocExecutor RPC → EngineCoreSentinel recovery → launcher containment` 建立跨层 deadline owner 偏序；确认当前各层预算彼此独立，FT 启动期还会暂缓 Gloo timeout，故正确性来自 `inner detection + publish/reconcile + cleanup reserve < outer deadline`，而不是给所有层设置同一个秒数。下一章研究 absolute deadline、remaining budget 与 cleanup reserve 如何跨 API 传播。
 
 ## 已完成章节
 
@@ -113,6 +113,7 @@
 | 2026-11-26 98 | `RankTerminal → AttemptFinal → atomic per-case commit → crash replay` | [`ed686cce`](https://github.com/vllm-project/vllm/commit/ed686ccec527b48de4c8a67927184933886f062a) | [PP AttemptFinal]({{ '/articles/vllm-pp-attempt-final-atomic-case-commit-crash-replay/' | relative_url }}) |
 | 2026-11-27 99 | `external launcher → sideband mailbox → RankTerminal/MISSING → AttemptFinal` | [`3aad861c`](https://github.com/vllm-project/vllm/commit/3aad861c8dcd5101b865bb846615a5f9425b426d) | [PP RankTerminal Sideband]({{ '/articles/vllm-pp-rank-terminal-sideband-mailbox-missing-rank/' | relative_url }}) |
 | 2026-11-28 100 | `calibration → P2P wait → graph replay → gather → durable terminal accept` | [`e5515106`](https://github.com/vllm-project/vllm/commit/e5515106efc2cbdd51c84a5428062c6b5db90566) | [PP Fault Matrix]({{ '/articles/vllm-pp-fault-matrix-five-injection-points/' | relative_url }}) |
+| 2026-11-30 101 | `device/CPU ProcessGroup → executor RPC → FT recovery → launcher containment` | [`6d779a4f`](https://github.com/vllm-project/vllm/commit/6d779a4ff1f8d1e5dd4c7990bb8c314f40b9cba5) | [PP Deadline Budget]({{ '/articles/vllm-pp-deadline-budget-nccl-gloo-rpc-launcher/' | relative_url }}) |
 
 ## 既有专题（课程前置资料）
 
@@ -2782,3 +2783,31 @@
 - 事实/建议边界：前四个注入边界来自当前代码；`FaultPlan`、`RankTerminal publish`、sideband reconciler、durable accept与预期final均为基于既有failure semantics的建议测试协议，不是已合入API或确认计划。
 - 新知识债：可执行test-only FaultPlan；五点fault suite；真实device async fault containment；terminal/sentinel race；PP>2与TP/DP混合identity；跨节点timeout测量与budget。
 - 下一章：**PP Deadline Budget——NCCL、Gloo、Launcher 与 Sideband 的跨节点超时层级。**
+
+## 第 101 章课程账本增量
+
+- 日期：2026-11-30
+- 章节：**PP Deadline Budget——NCCL、Gloo、RPC 与 Launcher 如何排序**
+- 源码基线：[`6d779a4f`](https://github.com/vllm-project/vllm/commit/6d779a4ff1f8d1e5dd4c7990bb8c314f40b9cba5)，为研究时默认分支最新提交；相对第 100 章基线前进 [34 个提交](https://github.com/vllm-project/vllm/compare/e5515106efc2cbdd51c84a5428062c6b5db90566...6d779a4ff1f8d1e5dd4c7990bb8c314f40b9cba5)。区间内 `vllm/config/parallel.py` 有 4 行变更、`tests/test_config.py` 有新增测试；本章按最新文件重新核对 timeout、executor、FT 与 benchmark 语义。
+- 课程位置：`五点 fault matrix → inner failure detection → RPC propagation → recovery decision → launcher containment → deadline propagation（待下章）`。
+- 前置依赖：第 97 章的 partial-rank fail-closed；第 98 章的 durable AttemptFinal；第 99 章的 failure-independent sideband；第 100 章的五个 fault ownership 边界。
+- 新覆盖文件与符号：
+  - `vllm/config/parallel.py::ParallelConfig::{distributed_timeout_seconds,cpu_distributed_timeout_seconds,effective_cpu_distributed_timeout}`。
+  - `vllm/distributed/parallel_state.py::{_create_subgroups_split_group,GroupCoordinator.__init__,make_sibling_device_group}` 与 `vllm/distributed/utils.py::{get_distributed_timeout_or_none,get_cpu_distributed_timeout_or_none,cpu_all_reduce_,set_gloo_backend_timeout}`。
+  - `vllm/v1/worker/gpu_worker.py::GPUWorker.init_device`、`vllm/v1/executor/multiproc_executor.py::{execute_model,sample_tokens,execute_dummy_batch,take_draft_token_ids,collective_rpc}`。
+  - `vllm/config/fault_tolerance.py::FaultToleranceConfig.engine_recovery_timeout_sec`、`vllm/v1/fault_tolerance/engine_core_sentinel.py::{activate_cpu_group_timeouts,_query_mask}`。
+  - `tests/distributed/test_cpu_all_reduce.py::test_cpu_all_reduce_timeout`、`tests/v1/executor/test_multiproc_executor.py::test_model_rpc_uses_execute_model_timeout`、`tests/test_config.py::test_dp_group_uses_configured_timeout_without_current_config`、`tests/v1/fault_tolerance/test_fault_tolerance_e2e.py`、`tests/benchmarks/test_forward_cli.py`；历史合入 [PR #45159](https://github.com/vllm-project/vllm/pull/45159)，开放提案 [PR #67293](https://github.com/vllm-project/vllm/pull/67293)。
+- 新确认不变量：
+  1. `distributed_timeout_seconds` 与 `cpu_distributed_timeout_seconds` 分别约束 device 与 CPU ProcessGroup；默认分别沿用 PyTorch NCCL 600 秒与 Gloo 1800 秒。
+  2. FT 启动期 `effective_cpu_distributed_timeout` 暂为 `None`，steady state 后由 sentinel 更新既有 Gloo backend 与 coordinator cache；配置值不等于当下有效值。
+  3. backend timeout 只证明观察者未按时得到完成，不证明 device work 已停止；RPC timeout 也不能重写首因。
+  4. `MultiprocExecutor.collective_rpc` 为一次 RPC 建立 monotonic absolute deadline，各 response dequeue 只使用 remaining time，避免 worker 数乘以 timeout。
+  5. `cpu_all_reduce_` 的显式 timeout 作用于每次 P2P wait；多 hop 总墙钟可能大于单个 timeout，不能与 shared RPC deadline 等同。
+  6. 当前独立默认值可能形成 `recovery 120s < RPC 300s < NCCL 600s < Gloo 1800s` 的反序；正确预算需满足 `inner detect + publish + reconcile + cleanup reserve < outer containment`。
+  7. 75 秒 fault-detection deadline 只来自特定 NIXL DP/EP E2E 测试的 `30 + 30 + 15 margin`，不是通用生产公式。
+  8. launcher timeout 是最外层 containment fuse，不是 backend、per-case terminal 或 first-cause owner。
+- 测试事实：CPU all-reduce 测试让 peer 睡 5 秒并要求 1 秒 wait 在 3 秒内失败；executor 测试把 env 设为 7 秒并验证 remaining timeout 与方法名异常；NIXL EP E2E 使用 30 秒 CPU timeout、75 秒 detection、20 秒 scale-down 与 120 秒 recovery guard；forward CLI 的 600 秒仅约束整条子进程命令。未覆盖各层同时临界到期、PP raw ordinal 与 FT 联合、startup→steady-state 切换失败、late response/stale device work 以及统一反序校验。
+- 事实/建议边界：当前 main 已有独立 timeout 与 FT 激活生命周期，但没有统一 deadline propagation 或跨层偏序校验；PR #67293 仍为开放 warning 提案，不能当作已合入行为。本文的 strict owner ordering、cleanup reserve 与 first-cause terminal 字段属于基于代码和测试的设计推论。
+- 新知识债：absolute deadline 的跨 API 传播；ProcessGroup 静态 timeout 与 per-call remaining budget 的桥接；publish/reconcile/cleanup reserve 实测；NCCL async error 后 device fence；PP+TP+DP/EP 联合故障；跨节点 P99.9 校准；反序配置的 warning/fail-fast 策略。
+- 下一章：**PP Deadline Propagation——Absolute Deadline、Remaining Budget 与 Cleanup Reserve。**
+
