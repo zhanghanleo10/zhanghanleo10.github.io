@@ -6,7 +6,7 @@ permalink: /learning/pto-curriculum/
 
 # PTO 全栈课程账本
 
-最后更新：2026-11-30。
+最后更新：2026-12-01。
 
 ## 总体路线
 
@@ -19,7 +19,7 @@ permalink: /learning/pto-curriculum/
 7. simpler Host/AICPU/AICore runtime、TensorMap/RingBuffer
 8. pypto-lib kernel/模型、Golden、性能与 serving 集成
 
-当前阶段：课程 112 将课程 111 的 immutable pair seal 推进到 crash-safe publication：以 dispatch 前 durable `AttemptIntent` 固定 expected set，以 immutable terminal 收敛单侧事实，并把完成 file `fsync`、atomic replace 与 parent-directory `fsync` 的 `PairSeal` 作为唯一权威终态；report/index 可重建，WAL 只记录意图与接受事件，不能与 seal 竞争真相源。当前 main 仍只有 `results.tsv` 进度快照、逐文件 perf 发布和单文件 atomic helper；下一步课程 113 研究 loaded binary、toolchain/runtime identity 与 replayable artifact attestation。
+当前阶段：课程 113 沿 pypto 的 `ToolchainIdentity → ArtifactKey → GENERATED/BINARY_READY → outer/inner manifest → ArtifactRuntime.load`，确认五组件编译身份缺一则持久复用 fail closed，且全部 chip bytes 必须在 callable 构造前通过双层校验；pypto-lib 当前 `runtime_dir` 性能链只发布路径、日志版本与结果，尚未把 artifact key/loaded-binary receipt 写入 pair evidence。下一步课程 114 研究 driver/runtime/firmware、device UUID 与 multi-rank binary admission receipt。
 
 ## 已完成章节
 
@@ -137,6 +137,7 @@ permalink: /learning/pto-curriculum/
 | 2026-11-28 | PTO NPU Cohort Manifest：Artifact Digest 与 Health Snapshot 的 Canonical Seal | prepared artifact/data → allocation map → before/after health → raw grid → canonical seal | [课程 110]({% post_url 2026-11-28-pto-npu-cohort-manifest-artifact-health-seal %}) |
 | 2026-11-29 | PTO NPU Cohort Seal：Manifest Join、Missing Telemetry 与 Pair-level Fail-closed | request/output → Golden/raw grid → attempt terminal → canonical join → immutable pair seal | [课程 111]({% post_url 2026-11-29-pto-npu-cohort-seal-manifest-join-fail-closed %}) |
 | 2026-11-30 | PTO NPU Cohort Replay：Atomic Pair Publication、WAL 与 Crash Recovery | durable intent → immutable terminals → atomic PairSeal → rebuildable index → crash replay | [课程 112]({% post_url 2026-11-30-pto-npu-cohort-replay-atomic-pair-publication %}) |
+| 2026-12-01 | NPU Artifact Attestation：Toolchain Identity 到 Loaded Binary | `ToolchainIdentity → ArtifactKey → BINARY_READY → manifests → callable` | [课程 113]({% post_url 2026-12-01-pto-npu-artifact-attestation-loaded-binary-identity %}) |
 
 ## ISA 知识地图
 
@@ -2759,3 +2760,52 @@ permalink: /learning/pto-curriculum/
 
 - 下一章：**NPU Artifact Attestation——Loaded Binary、Toolchain/Runtime Identity 与 Replayable Evidence。**
 
+## 课程 113 增量（2026-12-01）
+
+- 文章：[PTO 全栈课程（113）：NPU Artifact Attestation——Toolchain Identity 如何钉住 Loaded Binary]({% post_url 2026-12-01-pto-npu-artifact-attestation-loaded-binary-identity %})。
+- 源码基线：pypto [`cdafbc17`](https://github.com/hw-native-sys/pypto/commit/cdafbc1778eb1c0fa4bc7f84228471b31c4cbe58)；pypto-lib [`6d3a8d3e`](https://github.com/hw-native-sys/pypto-lib/commit/6d3a8d3e88bae30a2ed02dcf0e262b7d13b17dd5)。pypto-lib 相对上一课程基线前进 [9 个提交](https://github.com/hw-native-sys/pypto-lib/compare/395d61ce8b2e55811d2a995877c17a3a155735a8...6d3a8d3e88bae30a2ed02dcf0e262b7d13b17dd5)，未修改本文依赖的 runner/CI publication 路径。
+- 所选仓库：主仓 **pypto**；只加入直接消费 artifact 的 **pypto-lib**，用于验证 `runtime_dir` 重放与性能证据链的衔接缺口。
+- 课程位置：第二阶段 runtime/device artifact 边界；承接课程 112 的 crash-safe pair seal，为 device load receipt 建立 host 侧可信父节点。
+- 新覆盖文件/符号：
+  - pypto [`python/pypto/_identity.py`](https://github.com/hw-native-sys/pypto/blob/cdafbc1778eb1c0fa4bc7f84228471b31c4cbe58/python/pypto/_identity.py)：`ToolchainInputs`、`ToolchainIdentity`、`ArtifactKey`、ELF/payload identity。
+  - pypto [`python/pypto/jit/_build_identity.py`](https://github.com/hw-native-sys/pypto/blob/cdafbc1778eb1c0fa4bc7f84228471b31c4cbe58/python/pypto/jit/_build_identity.py)：runtime/PTOAS/compiler/CANN 证据采集与 fail-closed。
+  - pypto [`python/pypto/jit/_artifact_manifest.py`](https://github.com/hw-native-sys/pypto/blob/cdafbc1778eb1c0fa4bc7f84228471b31c4cbe58/python/pypto/jit/_artifact_manifest.py)、[`artifact_cache.py`](https://github.com/hw-native-sys/pypto/blob/cdafbc1778eb1c0fa4bc7f84228471b31c4cbe58/python/pypto/jit/artifact_cache.py)：outer inventory、spec/key 校验、staging/rename/fsync publication。
+  - pypto [`python/pypto/runtime/_prebuilt.py`](https://github.com/hw-native-sys/pypto/blob/cdafbc1778eb1c0fa4bc7f84228471b31c4cbe58/python/pypto/runtime/_prebuilt.py)、[`_artifact_runtime.py`](https://github.com/hw-native-sys/pypto/blob/cdafbc1778eb1c0fa4bc7f84228471b31c4cbe58/python/pypto/runtime/_artifact_runtime.py)：inner chip/kernel manifest、`prepare_prebuilt/read_prebuilt`、`GENERATED → BINARY_READY`、`load`。
+  - pypto-lib [`tests/golden/runner.py`](https://github.com/hw-native-sys/pypto-lib/blob/6d3a8d3e88bae30a2ed02dcf0e262b7d13b17dd5/tests/golden/runner.py)、[`.github/scripts/ci_perf.py`](https://github.com/hw-native-sys/pypto-lib/blob/6d3a8d3e88bae30a2ed02dcf0e262b7d13b17dd5/.github/scripts/ci_perf.py)：`runtime_dir` compile/restore 调用链与当前 evidence payload。
+- 已确认不变量：
+  1. `pypto/runtime/pto_isa/ptoas/device_toolchain` 五组件 identity 缺任一可靠证据时，持久 artifact key 不可用；不能退化为弱 key。
+  2. `ArtifactKey` 同时绑定 environment、source、specialization 与 contract；版本字符串或路径标签不能替代内容/选择证据。
+  3. READY outer manifest 必须精确匹配 key/spec/state，并覆盖全部 regular payload 的 path/size/SHA256/executable；link 与 special file 被拒绝。
+  4. inner manifest 继续绑定 platform、runtime、orchestration 与每个 kernel 的 `func_id/signature/size/SHA256`，因此完整性和 ABI 语义分层验证。
+  5. distributed parent 必须完整覆盖所有 child；任一 child 缺失或损坏时，不允许构造部分 callable。
+  6. 全部 binary 先验证，再构造 `CoreCallable/ChipCallable`；验证失败不得隐式重编译后继续计时。
+  7. host manifest 证明“哪些字节被交给 runtime”，不能推出 driver/firmware 最终设备物理映像相同。
+  8. pypto-lib 当前 `prepared.json/raw-result.json` 没有发布 artifact key、manifest digest 或 loaded-binary receipt，故 pair seal 尚不能独立重放 binary provenance。
+- 具体演算：以 `128×128` fp16 GEMM、`64×64` Tile 为例，将 GM→L1→L0A/L0B→L0C(fp32)→GM 的 ISA 工作负载绑定到 outer manifest `O` 和两个 chip child `B0/B1`；8-rank 情形要求 parent 精确覆盖 8 个 child digest。
+- 测试事实：pypto `test_prebuilt_artifact.py` 覆盖只读 READY restore、篡改/删除/bool size/path traversal/symlink、缺 child、并发单次编译与 device failure 不回退；`test_build_identity.py` 覆盖 tool/env/wheel/loader 变化和 unknown/dirty/missing CANN fail-closed。pypto-lib runner 测试覆盖 `runtime_dir` 跳过编译及 ABI mismatch 在输入/dispatch 前失败。
+- 未覆盖风险：真机跨主机搬运、driver load receipt、firmware drift、设备 UUID、加载后重定位、多 rank canonical receipt、outer 校验后并发 mutation 与 pair seal 联合 replay。
+- 事实/推断边界：公开代码能证明 validated host bytes 被送入 native callable 构造器；device text 地址、driver 重写和 firmware admission 仍无公开可验证证据，不作硬件事实声称。
+- 新增知识债：CI receipt schema、outer/inner manifest canonical 引用、prepared bundle 跨主机验收、actual loaded device receipt、multi-rank child admission 与 READY/pair seal 联合 replay。
+
+### ISA 知识地图增量
+
+| 维度 | 本章增量 | 状态 |
+| --- | --- | --- |
+| ISA/Tile 语义 | 无新指令；复用 GEMM 的 GM→L1→L0A/L0B→L0C→GM 生命周期作为 binary provenance 载荷 | 已建立连接 |
+| 编译/产物身份 | 五组件 toolchain identity + source/specialization/contract 形成 artifact key | 新补齐 |
+| payload 完整性 | outer file inventory + inner runtime/kernel ABI manifest | 新补齐 |
+| runtime 消费 | 全 child 预验证后才构造 callable；READY 与 private output 语义分离 | 新补齐 |
+| device admission | driver/runtime/firmware、device UUID、加载后映像 receipt | 待下一章 |
+
+### 仓库覆盖矩阵增量
+
+| 仓库 | 本章覆盖 | 结论 |
+| --- | --- | --- |
+| pto-isa | 无新源码 | ISA 基础不变；以真实 GEMM 生命周期连接 artifact |
+| PTOAS | 无新源码 | identity 作为 pypto toolchain 输入被记录，未展开 lowering |
+| pypto | 主研究仓 | toolchain identity、ArtifactKey、双层 manifest、READY publication/load |
+| simpler | 无新源码 | runtime/device admission 留待 load receipt 章节 |
+| pypto-lib | 关联验证仓 | `runtime_dir` 可重放执行，但 CI evidence 未发布 binary receipt |
+| pypto-serving | 无新源码 | 尚未进入 serving，避免越级 |
+
+- 下一章：**NPU Load Receipt——Driver/Runtime/Firmware、Device UUID 与 Multi-rank Binary Admission**。
