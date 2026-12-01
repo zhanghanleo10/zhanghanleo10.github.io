@@ -7,7 +7,7 @@
 ## 当前阶段
 
 - 阶段 9：测试、性能与故障诊断，聚焦 fatal failure、timeout、资源回收和诊断证据链。
-- 当前主线：第 101 章沿 `ParallelConfig → device/CPU ProcessGroup → MultiprocExecutor RPC → EngineCoreSentinel recovery → launcher containment` 建立跨层 deadline owner 偏序；确认当前各层预算彼此独立，FT 启动期还会暂缓 Gloo timeout，故正确性来自 `inner detection + publish/reconcile + cleanup reserve < outer deadline`，而不是给所有层设置同一个秒数。下一章研究 absolute deadline、remaining budget 与 cleanup reserve 如何跨 API 传播。
+- 当前主线：第 102 章从 leader RPC 的 absolute deadline 追到 Future、response queue 和本地 overflow；对照 CPU per-wait 与 FT 独立预算，区分等待到期、结果拒收和设备收容。下一章研究 PP device generation fence。
 
 ## 已完成章节
 
@@ -114,6 +114,7 @@
 | 2026-11-27 99 | `external launcher → sideband mailbox → RankTerminal/MISSING → AttemptFinal` | [`3aad861c`](https://github.com/vllm-project/vllm/commit/3aad861c8dcd5101b865bb846615a5f9425b426d) | [PP RankTerminal Sideband]({{ '/articles/vllm-pp-rank-terminal-sideband-mailbox-missing-rank/' | relative_url }}) |
 | 2026-11-28 100 | `calibration → P2P wait → graph replay → gather → durable terminal accept` | [`e5515106`](https://github.com/vllm-project/vllm/commit/e5515106efc2cbdd51c84a5428062c6b5db90566) | [PP Fault Matrix]({{ '/articles/vllm-pp-fault-matrix-five-injection-points/' | relative_url }}) |
 | 2026-11-30 101 | `device/CPU ProcessGroup → executor RPC → FT recovery → launcher containment` | [`6d779a4f`](https://github.com/vllm-project/vllm/commit/6d779a4ff1f8d1e5dd4c7990bb8c314f40b9cba5) | [PP Deadline Budget]({{ '/articles/vllm-pp-deadline-budget-nccl-gloo-rpc-launcher/' | relative_url }}) |
+| 2026-12-01 102 | `RPC absolute deadline → queue remaining → evidence/cleanup reserve` | [`08c86d27`](https://github.com/vllm-project/vllm/commit/08c86d27333cce0d8ac73c587e562394bf1ae0be) | [PP Deadline Propagation]({{ '/articles/vllm-pp-deadline-propagation-remaining-budget/' | relative_url }}) |
 
 ## 既有专题（课程前置资料）
 
@@ -2811,3 +2812,13 @@
 - 新知识债：absolute deadline 的跨 API 传播；ProcessGroup 静态 timeout 与 per-call remaining budget 的桥接；publish/reconcile/cleanup reserve 实测；NCCL async error 后 device fence；PP+TP+DP/EP 联合故障；跨节点 P99.9 校准；反序配置的 warning/fail-fast 策略。
 - 下一章：**PP Deadline Propagation——Absolute Deadline、Remaining Budget 与 Cleanup Reserve。**
 
+## 第 102 章课程账本增量
+
+- 日期：2026-12-01
+- 章节：**PP Deadline Propagation，如何跨层传递剩余预算**
+- 源码基线：[`08c86d27`](https://github.com/vllm-project/vllm/commit/08c86d27333cce0d8ac73c587e562394bf1ae0be)，研究时默认分支最新提交。
+- 课程位置：第 101 章分层 timeout 顺序 → 每次阻塞扣减 remaining → evidence/cleanup reserve → device generation fence。
+- 新覆盖符号：[`EngineCore.step/_wait_for_output`](https://github.com/vllm-project/vllm/blob/08c86d27333cce0d8ac73c587e562394bf1ae0be/vllm/v1/engine/core.py#L710-L754)、[`MultiprocExecutor.collective_rpc`](https://github.com/vllm-project/vllm/blob/08c86d27333cce0d8ac73c587e562394bf1ae0be/vllm/v1/executor/multiproc_executor.py#L431-L534)、[`FutureWrapper.result/poll`](https://github.com/vllm-project/vllm/blob/08c86d27333cce0d8ac73c587e562394bf1ae0be/vllm/v1/executor/multiproc_executor.py#L93-L147)、[`MessageQueue.dequeue/recv`](https://github.com/vllm-project/vllm/blob/08c86d27333cce0d8ac73c587e562394bf1ae0be/vllm/distributed/device_communicators/shm_broadcast.py#L1018-L1057)、[`cpu_all_reduce_`](https://github.com/vllm-project/vllm/blob/08c86d27333cce0d8ac73c587e562394bf1ae0be/vllm/distributed/utils.py#L75-L140)、[`EngineCoreSentinel._query_mask`](https://github.com/vllm-project/vllm/blob/08c86d27333cce0d8ac73c587e562394bf1ae0be/vllm/v1/fault_tolerance/engine_core_sentinel.py#L296-L307)。
+- 已确认不变量：RPC deadline 在 leader 单调时钟域内创建，由响应闭包持有，多个 queue 读取重新计算 remaining；不随广播传到 worker；enqueue 未绑定该 deadline，overflow 读取会复用相对时长；`timeout=0` 不必拒绝已就绪数据；`sample_tokens` 与 FT query 启动独立 RPC；CPU P2P 使用 per-wait timeout，device timeout 不证明设备停止。
+- 测试证据：单响应替身的 7 秒预算及命名超时，双 rank Gloo 单次失联，forward CLI 子进程 timeout。多响应/overflow 共用 budget、late acceptance、跨节点与设备收容是建议验证项，并未实测。
+- 下一章：**PP Device Generation Fence：超时后如何隔离旧结果与未确认停止的设备写入。**
