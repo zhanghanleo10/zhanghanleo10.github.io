@@ -6,7 +6,7 @@ permalink: /learning/pto-curriculum/
 
 # PTO 全栈课程账本
 
-最后更新：2026-12-01。
+最后更新：2026-12-02。
 
 ## 总体路线
 
@@ -19,7 +19,7 @@ permalink: /learning/pto-curriculum/
 7. simpler Host/AICPU/AICore runtime、TensorMap/RingBuffer
 8. pypto-lib kernel/模型、Golden、性能与 serving 集成
 
-当前阶段：课程 113 沿 pypto 的 `ToolchainIdentity → ArtifactKey → GENERATED/BINARY_READY → outer/inner manifest → ArtifactRuntime.load`，确认五组件编译身份缺一则持久复用 fail closed，且全部 chip bytes 必须在 callable 构造前通过双层校验；pypto-lib 当前 `runtime_dir` 性能链只发布路径、日志版本与结果，尚未把 artifact key/loaded-binary receipt 写入 pair evidence。下一步课程 114 研究 driver/runtime/firmware、device UUID 与 multi-rank binary admission receipt。
+当前阶段：课程 114 沿 pypto `ArtifactRuntime.load/load_prebuilt → ChipCallable` 与 simpler `Worker.register → device staging → AICPU prewarm → stream sync → commit`，确认 host artifact validation 与 Worker-local device admission 是两个不同边界；当前 hashid、image hashes、residency generation 与同步提交尚未形成带 physical device、driver/runtime/firmware 身份和 target acknowledgment 的多 Rank receipt。下一步课程 115 用 fault-injection golden 验证 device remap、stale generation 与 missing/conflicting rank join 必须 fail closed。
 
 ## 已完成章节
 
@@ -138,6 +138,7 @@ permalink: /learning/pto-curriculum/
 | 2026-11-29 | PTO NPU Cohort Seal：Manifest Join、Missing Telemetry 与 Pair-level Fail-closed | request/output → Golden/raw grid → attempt terminal → canonical join → immutable pair seal | [课程 111]({% post_url 2026-11-29-pto-npu-cohort-seal-manifest-join-fail-closed %}) |
 | 2026-11-30 | PTO NPU Cohort Replay：Atomic Pair Publication、WAL 与 Crash Recovery | durable intent → immutable terminals → atomic PairSeal → rebuildable index → crash replay | [课程 112]({% post_url 2026-11-30-pto-npu-cohort-replay-atomic-pair-publication %}) |
 | 2026-12-01 | NPU Artifact Attestation：Toolchain Identity 到 Loaded Binary | `ToolchainIdentity → ArtifactKey → BINARY_READY → manifests → callable` | [课程 113]({% post_url 2026-12-01-pto-npu-artifact-attestation-loaded-binary-identity %}) |
+| 2026-12-02 | NPU Load Receipt：从 ChipCallable 到多 Rank 设备准入 | `ArtifactKey → ChipCallable hashid → device staging → AICPU prewarm → rank receipt join` | [课程 114]({% post_url 2026-12-02-pto-npu-load-receipt-device-identity-multirank-admission %}) |
 
 ## ISA 知识地图
 
@@ -2809,3 +2810,52 @@ permalink: /learning/pto-curriculum/
 | pypto-serving | 无新源码 | 尚未进入 serving，避免越级 |
 
 - 下一章：**NPU Load Receipt——Driver/Runtime/Firmware、Device UUID 与 Multi-rank Binary Admission**。
+
+## 课程 114 增量（2026-12-02）
+
+- 文章：[PTO 全栈课程（114）：NPU Load Receipt——从 ChipCallable 到多 Rank 设备准入]({% post_url 2026-12-02-pto-npu-load-receipt-device-identity-multirank-admission %})。
+- 源码基线：pypto [`e21d403a`](https://github.com/hw-native-sys/pypto/commit/e21d403a19bd9b62eca0747b5724fe7a55cfe06c)；simpler [`459ce7c2`](https://github.com/hw-native-sys/simpler/commit/459ce7c2f1951d654367ebdd613dd4a19c8b6dce)。pypto 相对课程 113 前进 [8 个提交](https://github.com/hw-native-sys/pypto/compare/cdafbc1778eb1c0fa4bc7f84228471b31c4cbe58...e21d403a19bd9b62eca0747b5724fe7a55cfe06c)，直接研究的 runtime load 路径未变化。
+- 所选仓库：主仓 **pypto**；加入唯一直接消费 `ChipCallable` 并完成设备注册/prewarm 的 **simpler**。未机械扩展 PTOAS、pypto-lib 或 serving。
+- 课程位置：第二阶段 runtime/device artifact admission；承接课程 113 的 host-side loaded binary identity，把证据边界推进到 Worker-local residency，并为多 Rank receipt golden 建立状态机。
+- 新覆盖文件/符号：
+  - pypto [`python/pypto/runtime/_artifact_runtime.py::ArtifactRuntime.load`](https://github.com/hw-native-sys/pypto/blob/e21d403a19bd9b62eca0747b5724fe7a55cfe06c/python/pypto/runtime/_artifact_runtime.py)、[`_prebuilt.py::{read_prebuilt,load_prebuilt}`](https://github.com/hw-native-sys/pypto/blob/e21d403a19bd9b62eca0747b5724fe7a55cfe06c/python/pypto/runtime/_prebuilt.py)：全部 chip bytes 先校验，再组装 `CoreCallable/ChipCallable`；不执行、不做 device admission。
+  - pypto [`device_runner.py::_execute_on_device`](https://github.com/hw-native-sys/pypto/blob/e21d403a19bd9b62eca0747b5724fe7a55cfe06c/python/pypto/runtime/device_runner.py)：`Worker.init → register → run → close` 的真实跨仓边界。
+  - simpler [`python/simpler/task_interface.py::Worker.register_callable`](https://github.com/hw-native-sys/simpler/blob/459ce7c2f1951d654367ebdd613dd4a19c8b6dce/python/simpler/task_interface.py)：canonical descriptor SHA-256、private slot、引用计数与 native failure 回滚。
+  - simpler [`chip_callable_layout.h`](https://github.com/hw-native-sys/simpler/blob/459ce7c2f1951d654367ebdd613dd4a19c8b6dce/src/common/task_interface/chip_callable_layout.h)、[`prepare_callable_common.h`](https://github.com/hw-native-sys/simpler/blob/459ce7c2f1951d654367ebdd613dd4a19c8b6dce/src/common/task_interface/prepare_callable_common.h)：immutable upload、child device addresses、whole-image 与 AICore-only hash。
+  - simpler [`device_runner_base.cpp::{record_device_orch_callable,register_callable_on_device,commit_device_register}`](https://github.com/hw-native-sys/simpler/blob/459ce7c2f1951d654367ebdd613dd4a19c8b6dce/src/common/platform/onboard/host/device_runner_base.cpp)：residency generation、AICPU register、stream sync、poison/ownership retention 与 host commit。
+- 已确认不变量：
+  1. `ArtifactRuntime.load` 的成功只证明 host artifact 完整；device admission 从 simpler native staging/prewarm 才开始。
+  2. `hashid` 是 platform/runtime 约束下的稳定 logical identity；integer slot 是 Worker/target 私有，不能跨进程或跨 Rank解释。
+  3. host callable buffer 在 upload-side address patch 中保持 immutable；device scratch 和 ownership 由 runtime 持有。
+  4. enqueue 前失败可安全释放；enqueue 后 timeout/error 必须 poison 并保留 callable image，因为 AICPU 可能仍在读取。
+  5. stream sync 后的 `commit_device_register` 形成 Worker-local admission；`aicpu_dlopen_count` 只是 host telemetry，不是 target-authenticated proof。
+  6. `content_hash` 覆盖 whole image，`aicore_image_hash` 故意忽略 orchestration bytes；二者是 FNV-1a64 诊断值，不替代 canonical cryptographic receipt。
+  7. 多 Rank join 要求 parent key/nonce 一致、rank 集合完整、每个 rank digest 匹配 parent child map；rank-specialized binary 不要求彼此相同。
+  8. physical device remap、driver/runtime/firmware drift、target ack 与 durable cohort receipt 当前均未闭合；本文 receipt schema 是基于缺口推导的建议，不冒充现有实现。
+- 具体演算：两 Rank fp16 GEMM `A/B=[128,128]`、Tile `[64,64]`；A/B 各 32768 bytes，C fp32 为 65536 bytes。parent 期望 `rank0→H0/U0`、`rank1→H1/U1`；local generation 41/17 可不同，但缺 rank、digest 错配或 logical device 重新映射到 `U2` 均应拒绝 cohort admission。
+- 测试事实：`test_chip_callable_upload_immutable.cpp` 验证 host bytes immutable、whole/AICore hash 覆盖边界；`test_callable_diagnostics.cpp` 验证 device/chip/child fingerprint 日志；`test_prepared_callable.py` 验证同 slot 一次 prewarm 后五次 run 不新增 dlopen、双 slot 各一次、缺 entry 时 register/run fail closed。
+- 未覆盖风险：stable physical device identity、driver/runtime/firmware canonical identity、AICPU-side nonce-bound acknowledgment、stale/forged receipt、reset/hotplug invalidation、multi-rank missing/conflict join 与 crash-after-prewarm-before-durable-receipt。
+
+### ISA 知识地图增量
+
+| 连接 | 本章已确认 | 尚未闭合 |
+| --- | --- | --- |
+| validated binary → callable | outer/inner manifest 全量校验后才组装 `ChipCallable` | outer digest 与 runtime receipt 的 canonical 引用 |
+| callable → logical registration | SHA-256 descriptor 形成 `hashid`；slot 仅 target-local | 跨进程 stable namespace/ABI version |
+| registration → device residency | immutable upload、child address、generation、AICPU prewarm、stream sync/commit | target-authenticated ack 与 durable receipt |
+| residency → dispatch | admitted slot 可多次 run；unregister/close 后失效 | reset/hotplug/stale-generation golden |
+| rank child → cohort | 每 rank 匹配 parent child digest；不强求 binary 相同 | complete-set join、nonce、duplicate/conflict policy |
+| logical device → physical target | 当前记录 device index 和 runner-local状态 | stable UUID/topology、driver/runtime/firmware identity |
+
+### 仓库覆盖矩阵增量
+
+| 仓库 | 本章覆盖 | 结论 |
+| --- | --- | --- |
+| pto-isa | 无新源码 | ISA 核心地图保持；GEMM shape/Tile 作为真实 binary workload anchor |
+| PTOAS | 无新源码 | compiler/object identity 沿用课程 113，不重复展开 |
+| pypto | 主研究仓 | artifact load、prebuilt callable assembly、device runner 跨仓调用 |
+| simpler | 直接关联仓 | hashid/private slot、device upload、AICPU prewarm、sync/commit 与 residency generation |
+| pypto-lib | 无新增 | 性能 pair evidence 后续消费 receipt；本章不扩写 CI |
+| pypto-serving | 无新增 | ISA/runtime 基础尚在闭合，不提前转 serving |
+
+- 下一章：**NPU Load Receipt Golden——Device Remap、Stale Generation 与 Multi-rank Join 的故障注入**。
