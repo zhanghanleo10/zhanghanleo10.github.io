@@ -7,7 +7,7 @@
 ## 当前阶段
 
 - 阶段 9：测试、性能与故障诊断，聚焦 fatal failure、timeout、资源回收和诊断证据链。
-- 当前主线：第 102 章从 leader RPC 的 absolute deadline 追到 Future、response queue 和本地 overflow；对照 CPU per-wait 与 FT 独立预算，区分等待到期、结果拒收和设备收容。下一章研究 PP device generation fence。
+- 当前主线：第 103 章沿 FT retry 追到 Engine admission fence、污染 KV 驱逐、Worker device synchronize、状态清理与恢复投票；确认当前安全边界依赖“停步 + 全设备静止 + 全票提交”，而普通 RPC/设备资源尚无显式 generation identity。下一章构造 late reply、stale KV、stream resume 与 quarantine release 的真机故障 Golden。
 
 ## 已完成章节
 
@@ -115,6 +115,7 @@
 | 2026-11-28 100 | `calibration → P2P wait → graph replay → gather → durable terminal accept` | [`e5515106`](https://github.com/vllm-project/vllm/commit/e5515106efc2cbdd51c84a5428062c6b5db90566) | [PP Fault Matrix]({{ '/articles/vllm-pp-fault-matrix-five-injection-points/' | relative_url }}) |
 | 2026-11-30 101 | `device/CPU ProcessGroup → executor RPC → FT recovery → launcher containment` | [`6d779a4f`](https://github.com/vllm-project/vllm/commit/6d779a4ff1f8d1e5dd4c7990bb8c314f40b9cba5) | [PP Deadline Budget]({{ '/articles/vllm-pp-deadline-budget-nccl-gloo-rpc-launcher/' | relative_url }}) |
 | 2026-12-01 102 | `RPC absolute deadline → queue remaining → evidence/cleanup reserve` | [`08c86d27`](https://github.com/vllm-project/vllm/commit/08c86d27333cce0d8ac73c587e562394bf1ae0be) | [PP Deadline Propagation]({{ '/articles/vllm-pp-deadline-propagation-remaining-budget/' | relative_url }}) |
+| 2026-12-02 103 | `UNHEALTHY admission fence → device synchronize → state cleanup → recovery vote` | [`24e6c762`](https://github.com/vllm-project/vllm/commit/24e6c762001615ae2f48512cdaf56869c166aab7) | [PP Device Generation Fence]({{ '/articles/vllm-pp-device-generation-fence/' | relative_url }}) |
 
 ## 既有专题（课程前置资料）
 
@@ -2822,3 +2823,33 @@
 - 已确认不变量：RPC deadline 在 leader 单调时钟域内创建，由响应闭包持有，多个 queue 读取重新计算 remaining；不随广播传到 worker；enqueue 未绑定该 deadline，overflow 读取会复用相对时长；`timeout=0` 不必拒绝已就绪数据；`sample_tokens` 与 FT query 启动独立 RPC；CPU P2P 使用 per-wait timeout，device timeout 不证明设备停止。
 - 测试证据：单响应替身的 7 秒预算及命名超时，双 rank Gloo 单次失联，forward CLI 子进程 timeout。多响应/overflow 共用 budget、late acceptance、跨节点与设备收容是建议验证项，并未实测。
 - 下一章：**PP Device Generation Fence：超时后如何隔离旧结果与未确认停止的设备写入。**
+
+## 第 103 章课程账本增量
+
+- 日期：2026-12-02
+- 章节：**PP Device Generation Fence——超时后如何隔离旧结果与设备写入**
+- 源码基线：[`24e6c762`](https://github.com/vllm-project/vllm/commit/24e6c762001615ae2f48512cdaf56869c166aab7)，为研究时默认分支最新提交；相对第 102 章基线前进 [23 个提交](https://github.com/vllm-project/vllm/compare/08c86d27333cce0d8ac73c587e562394bf1ae0be...24e6c762001615ae2f48512cdaf56869c166aab7)。直接研究的 executor、FT sentinel、KV block pool 与相关测试在该区间没有语义变化。
+- 课程位置：`absolute deadline 停止等待 → Engine admission fence → 污染 KV 失效 → device quiescence → state cleanup → recovery vote → generation fault Golden（待下章）`。
+- 前置依赖：第 97 章的 partial-rank fail-closed；第 100 章的五点 fault matrix；第 101 章的 timeout 层级；第 102 章的 absolute deadline 与 cleanup reserve。
+- 新覆盖文件与符号：
+  - `vllm/entrypoints/serve/fault_tolerance/api_router.py::{apply_fault_tolerance,_run_fault_recovery}`、`vllm/v1/engine/{async_llm,core_client,core}.py`：公开 FT API 到 EngineCore utility wire。
+  - `vllm/v1/fault_tolerance/engine_core_sentinel.py::{on_fault,_clear_contaminated_blocks,_prepare_round,_recover_and_vote,_drain_batch_queue}`：停步、KV 污染清理、恢复轮命名、旧 future drain 与全体 vote。
+  - `vllm/v1/worker/sentinel/gpu_worker_sentinel.py::WorkerSentinel::{retry,_clean_worker_state,scale_down}`：cleanup 前的 `torch.accelerator.synchronize()`、request state 清理与通信组重建。
+  - `vllm/v1/executor/multiproc_executor.py::{collective_rpc,FutureWrapper,WorkerProc._execute_worker_rpc,enqueue_output}` 与 `shm_broadcast.py::MessageQueue`：无 rpc-id/generation 的 FIFO request/response。
+  - `vllm/v1/core/{kv_cache_manager,block_pool}.py::evict_blocks`：先移除 cache hash、引用归零后才物理复用。
+  - `tests/v1/executor/test_executor.py::test_ft_rpc_failure_keeps_next_rpc_responses_aligned`、`tests/v1/fault_tolerance/test_fault_tolerance_e2e.py::test_injected_fault_retry_recovers_all_ranks`、`tests/v1/fault_tolerance/test_engine_core_sentinel.py`。
+- 新确认不变量：
+  1. host future timeout 只停止等待，不能证明 device work 停止或资源可复用。
+  2. FT retry 的 admission fence 由 `resumed.clear()` 与 Engine 停步形成；恢复全票提交前不得发新 model step。
+  3. recompute 策略保守驱逐 in-flight token 覆盖的 KV block hash，并 preempt running request；`ref_cnt > 0` 的 block 不会立即进入 free queue。
+  4. `WorkerSentinel.retry` 在清 request state/buffer/通信组之前先执行 `torch.accelerator.synchronize()`；成功返回是当前 device-quiescence 见证。
+  5. device synchronize 失败或挂起时，公开代码不能证明旧 writer 已停止；安全策略只能失败、quarantine 或销毁并重建 context。
+  6. `recovery_round` 用同一 `request_id` 命名恢复协调 key，但普通 RPC payload/response 与 KV/workspace ownership 没有显式 generation。
+  7. FIFO response alignment 只在旧 RPC 的每 rank response 均已产生并被消费时成立；单纯 deadline 后迟到 reply 不能从现有 `(status, output)` 自证身份。
+  8. generation-tagged response、per-resource lease 与 quarantine release 是本文建议协议，不是已合入行为。
+- 具体演算：PP/DP 两 rank、block size=16，请求已提交 token 0–31，generation 7 调度 8 个 token 32–39 并可能部分写 block 2。Engine 停步、驱逐污染 hash、preempt；Worker 全设备同步成功后清状态并重建 group；全体 vote 后 generation 8 重算 32–39。建议旧 generation 7 回包只作诊断，不推进 generation 8 future。
+- 测试事实：executor 单测验证完整失败轮从每 rank queue 各消费一个 response 后下一 RPC 仍对齐；NIXL EP 真机 E2E 在 rank 1 的 `sync_cudagraph_and_dp_padding` 原函数返回后抛错，要求恢复流恰好 100 个 content chunk、无异常、单一 length 终态，并维持 GSM8K accuracy。未覆盖 late reply、device/NCCL late write、同步挂死/报错、KV/workspace generation lease 与 quarantine release。
+- 事实/建议边界：当前代码已实现停步、污染失效、全设备同步、cleanup 与 recovery vote；`(generation,rpc_seq)`、resource release witness 和隔离诊断队列属于基于现有 failure semantics 的建议，不是已合入 API 或公开计划。
+- 新知识债：late response identity；KV/workspace/connector buffer generation lease；同步失败的 context teardown；PP+TP/DP/EP 真机注入；恢复投票与 stale device write 的联合 Golden。
+- 下一章：**PP Generation Fence 的真机故障 Golden——Late Reply、Stale KV、Stream Resume 与 Quarantine Release。**
+
