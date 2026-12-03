@@ -6,7 +6,7 @@ permalink: /learning/pto-curriculum/
 
 # PTO 全栈课程账本
 
-最后更新：2026-12-02。
+最后更新：2026-12-03。
 
 ## 总体路线
 
@@ -19,7 +19,7 @@ permalink: /learning/pto-curriculum/
 7. simpler Host/AICPU/AICore runtime、TensorMap/RingBuffer
 8. pypto-lib kernel/模型、Golden、性能与 serving 集成
 
-当前阶段：课程 114 沿 pypto `ArtifactRuntime.load/load_prebuilt → ChipCallable` 与 simpler `Worker.register → device staging → AICPU prewarm → stream sync → commit`，确认 host artifact validation 与 Worker-local device admission 是两个不同边界；当前 hashid、image hashes、residency generation 与同步提交尚未形成带 physical device、driver/runtime/firmware 身份和 target acknowledgment 的多 Rank receipt。下一步课程 115 用 fault-injection golden 验证 device remap、stale generation 与 missing/conflicting rank join 必须 fail closed。
+当前阶段：课程 115 聚焦 simpler 的 `hashid → target-local callable_id/residency_generation → run_epoch` 与 multi-endpoint prepare/commit/abort，确认本地 stale slot、stale launch 和部分注册必须 fail closed；现有 generation 与 2PC 解决 execution-domain 内的 ABA 和 cohort 可见性，却仍不是绑定 stable physical device、driver/runtime/firmware 与 target acknowledgment 的 durable receipt。下一步课程 116 用 device index remap、reset/hotplug 与 acknowledgment mismatch 故障注入验证 Physical Device Binding Receipt。
 
 ## 已完成章节
 
@@ -140,10 +140,12 @@ permalink: /learning/pto-curriculum/
 | 2026-12-01 | NPU Artifact Attestation：Toolchain Identity 到 Loaded Binary | `ToolchainIdentity → ArtifactKey → BINARY_READY → manifests → callable` | [课程 113]({% post_url 2026-12-01-pto-npu-artifact-attestation-loaded-binary-identity %}) |
 | 2026-12-02 | NPU Load Receipt：从 ChipCallable 到多 Rank 设备准入 | `ArtifactKey → ChipCallable hashid → device staging → AICPU prewarm → rank receipt join` | [课程 114]({% post_url 2026-12-02-pto-npu-load-receipt-device-identity-multirank-admission %}) |
 
+| 2026-12-03 | Residency Generation Golden：旧 callable slot 与多端点注册 | hashid → local slot/generation → run_epoch → prepare/commit/abort | [课程 115]({% post_url 2026-12-03-pto-residency-generation-stale-slot-multirank-join-golden %}) |
 ## ISA 知识地图
 
 | 主题 | 已确认结论 | 状态 |
 | --- | --- | --- |
+| Callable residency generation 与 multi-endpoint admission | public hashid 固定逻辑内容；target-local `(callable_id, generation)` 阻断 slot ABA；descriptor envelope + `run_epoch` 阻断 stale launch；prepare/commit/abort 使 handle 仅在 complete-set join 后可见，cleanup-uncertain 必须阻断复用 | simpler local golden 与 fake endpoint fault injection 已闭合；stable physical device receipt、reset/remap 与真实多 NPU durable join 待补 |
 | NPU Cohort Manifest | compiled-spec ABI 只证明可调用，loaded artifact bytes digest 才证明执行身份；`TASK_DEVICE` 的 logical/physical map 不等于 stable device identity；before/after health 与 raw grid 必须在同 allocation 内闭环，hash/telemetry 位于 timed region 外；mandatory evidence 缺失使整个 pair invalid | 当前 main 有 build-root 隔离、ABI/map/raw-grid 锚点；canonical digest、telemetry adapter、policy 与 crash-safe seal 待实现 |
 | NPU Cohort Replay | dispatch 前 durable intent 固定 expected set；terminal 不可变；`PairSeal` 完成 file `fsync`、atomic replace 与 parent-directory `fsync` 后成为权威终态；index/report 可由 seal 重建，WAL 不与 seal 竞争真相源 | 当前 main 只有 results 快照、逐文件 perf 发布与单文件 atomic helper；PairSeal/WAL/CAS/crash harness 待实现 |
 | VMI loop layout 与 group-slot | `scf.for` init/iter_arg/yield/result 必须共享 layout；`group_slots<G,K,LS>` 只给映射 lane 语义，carrier 数为 `ceil(G/K)`；VMI 1:N physicalization 改变 VPTO value arity，不等于硬件寄存器编号分配 | PTOAS assignment→VPTO carrier 已闭合；Mask专项、partial packet、allocator/spill 待补 |
@@ -2859,3 +2861,50 @@ permalink: /learning/pto-curriculum/
 | pypto-serving | 无新增 | ISA/runtime 基础尚在闭合，不提前转 serving |
 
 - 下一章：**NPU Load Receipt Golden——Device Remap、Stale Generation 与 Multi-rank Join 的故障注入**。
+
+
+## 课程 115 增量（2026-12-03）
+
+- 文章：[PTO 全栈课程（115）：Residency Generation Golden——旧 callable slot 为什么不能冒充新载荷]({% post_url 2026-12-03-pto-residency-generation-stale-slot-multirank-join-golden %})。
+- 源码基线：simpler [`1302d371`](https://github.com/hw-native-sys/simpler/commit/1302d371d25c6f856231b26e85e10e88c1f9a657)，相对课程 114 的 [`459ce7c2`](https://github.com/hw-native-sys/simpler/commit/459ce7c2f1951d654367ebdd613dd4a19c8b6dce) 前进 [10 个提交](https://github.com/hw-native-sys/simpler/compare/459ce7c2f1951d654367ebdd613dd4a19c8b6dce...1302d371d25c6f856231b26e85e10e88c1f9a657)。近期 [PR #3369](https://github.com/hw-native-sys/simpler/pull/3369) 调整 A3 HBG launch image 生命周期；本章 identity packet 与 stale-generation tests 未在差异中改动，结论以当前提交复核。
+- 所选仓库：只选 **simpler**。本章研究的是 Worker-local residency 与多 endpoint registration visibility；pto-isa、PTOAS、pypto、pypto-lib、pypto-serving 均不是直接解释该因果链所必需，避免机械扩仓。
+- 课程位置：第二阶段 runtime/device admission，承接课程 114 的 load boundary；没有重讲已完成的 ISA 基础，也未进入 serving。
+- 新覆盖文件/符号：
+  - [`device_runner_base.h/.cpp`](https://github.com/hw-native-sys/simpler/blob/1302d371d25c6f856231b26e85e10e88c1f9a657/src/common/platform/onboard/host/device_runner_base.cpp)：`CallableState::residency_generation`、`record_device_orch_callable`、`register_callable_on_device`、`commit_device_register`。
+  - [`aicpu_executor.cpp`](https://github.com/hw-native-sys/simpler/blob/1302d371d25c6f856231b26e85e10e88c1f9a657/src/a5/runtime/tensormap_and_ringbuffer/aicpu/aicpu_executor.cpp)：AICPU load 后将 generation 写入 `orch_so_table_[id].kernel_identity`。
+  - [`kernel_invocation.h`](https://github.com/hw-native-sys/simpler/blob/1302d371d25c6f856231b26e85e10e88c1f9a657/src/common/tensormap_and_ringbuffer/kernel_invocation.h) 与 [`kernel_launch_admission.h`](https://github.com/hw-native-sys/simpler/blob/1302d371d25c6f856231b26e85e10e88c1f9a657/src/common/tensormap_and_ringbuffer/kernel_launch_admission.h)：`KernelCallableIdentity`、40-byte invocation header、descriptor envelope、`run_epoch` 与先验证后写输出。
+  - [remote L3 protocol](https://github.com/hw-native-sys/simpler/blob/1302d371d25c6f856231b26e85e10e88c1f9a657/docs/remote-l3-worker-design/protocol.md) 与 [`worker.py`](https://github.com/hw-native-sys/simpler/blob/1302d371d25c6f856231b26e85e10e88c1f9a657/python/simpler/worker.py)：prepare/commit/abort、public handle publication、cleanup-uncertain。
+- 新确认不变量：
+  - public hashid、target-private `callable_id`、residency generation 与 run epoch 分属不同身份作用域，不可互换。
+  - slot identity 必须与非零 generation 联合；run identity 必须与 descriptor offset/bytes 和非零 epoch 联合。
+  - invocation 任一字段失败必须在输出 mutation 之前拒绝；enqueue 后 timeout 不能等同 not-started，相关 ownership 必须保留并 poison state。
+  - 多 endpoint handle 仅在全员 commit 后发布；partial commit 必须按 committed/prepared 集合分别 unregister/abort；cleanup 未确认时阻断同 hashid 复用。
+- 具体演算：`callable_id=3, generation=7, epoch=19`，FLOAT32 DEVICE tensor shape `[8]`、stride `[2]`、offset 3、scalar 73；source mutation 后 packet 保持 descriptor/scalar 快照；next occupant generation 8、epoch 20/0、descriptor mismatch 均被拒绝。
+- 测试证据：
+  - [`test_kernel_invocation.cpp`](https://github.com/hw-native-sys/simpler/blob/1302d371d25c6f856231b26e85e10e88c1f9a657/tests/ut/cpp/common/tensormap_and_ringbuffer/test_kernel_invocation.cpp)：snapshot、stale generation/epoch、descriptor mismatch 与 reject path 输出不变。
+  - [`test_launch_entry_args_tmr.cpp`](https://github.com/hw-native-sys/simpler/blob/1302d371d25c6f856231b26e85e10e88c1f9a657/tests/ut/cpp/common/platform/test_launch_entry_args_tmr.cpp)：registered identity、next occupant、completion epoch 18/19。
+  - [`test_callable_identity.py`](https://github.com/hw-native-sys/simpler/blob/1302d371d25c6f856231b26e85e10e88c1f9a657/tests/ut/py/test_callable_identity.py)：prepare/commit exception、只清理 committed worker、只 abort uncommitted worker、cleanup-uncertain 阻断 live handle。
+- 事实/推断边界：代码与测试证明同一 runner execution domain 内的 slot ABA、stale launch 与协议级 partial visibility fail closed；它们不证明 generation 跨 reset/remap 持久，也不构成绑定 physical device UUID、driver/runtime/firmware、artifact/image hashes 与 nonce 的 target-authenticated receipt。
+- 知识债：physical device identity；device index remap/reset/hotplug；counter wrap 与重建；真实多 NPU partial commit/response loss；crash 后 durable uncertain/tombstone；target acknowledgment。
+
+### ISA / 全栈知识地图增量
+
+| 层次 | 本章补齐 | 状态 |
+| --- | --- | --- |
+| ISA payload | Tile/shape 已降为 DEVICE tensor descriptor；packet 不复制 tensor bytes | 沿用既有 ISA 生命周期，无新指令语义 |
+| runtime local identity | `callable_id + generation + descriptor envelope + run_epoch` | stale slot/run golden 已闭合 |
+| distributed visibility | hashid complete-set prepare/commit/abort；cleanup-uncertain fail closed | fake endpoint fault injection 已闭合 |
+| physical execution receipt | stable device UUID/topology、driver/runtime/firmware、target nonce/ack | 待课程 116 |
+
+### 仓库覆盖矩阵增量
+
+| 仓库 | 本章覆盖 | 结论 |
+| --- | --- | --- |
+| pto-isa | 无新源码 | 核心 ISA 地图已完成；本章只引用其 payload 生命周期 |
+| PTOAS | 无新源码 | lowering/object identity 沿用前章，不重复展开 |
+| pypto | 无新源码 | logical artifact/load 边界已由课程 113–114 覆盖 |
+| simpler | 主研究仓 | residency generation、run epoch、multi-endpoint visibility 与 fault injection |
+| pypto-lib | 无新增 | 未进入 kernel/model library 新主题 |
+| pypto-serving | 无新增 | 不提前转 serving |
+
+- 下一章：**Physical Device Binding Receipt——device index remap、reset/hotplug 与 target acknowledgment**。
