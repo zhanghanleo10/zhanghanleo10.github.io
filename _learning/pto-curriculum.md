@@ -6,7 +6,7 @@ permalink: /learning/pto-curriculum/
 
 # PTO 全栈课程账本
 
-最后更新：2026-12-03。
+最后更新：2026-12-04。
 
 ## 总体路线
 
@@ -19,7 +19,7 @@ permalink: /learning/pto-curriculum/
 7. simpler Host/AICPU/AICore runtime、TensorMap/RingBuffer
 8. pypto-lib kernel/模型、Golden、性能与 serving 集成
 
-当前阶段：课程 115 聚焦 simpler 的 `hashid → target-local callable_id/residency_generation → run_epoch` 与 multi-endpoint prepare/commit/abort，确认本地 stale slot、stale launch 和部分注册必须 fail closed；现有 generation 与 2PC 解决 execution-domain 内的 ABA 和 cohort 可见性，却仍不是绑定 stable physical device、driver/runtime/firmware 与 target acknowledgment 的 durable receipt。下一步课程 116 用 device index remap、reset/hotplug 与 acknowledgment mismatch 故障注入验证 Physical Device Binding Receipt。
+当前阶段：课程 116 沿 simpler 的 `logical child rank → canonical Buffer identity/private owner → dispatch/free → all-peer unmap acknowledgment`，确认当前 Worker/session 内的 wrong-chip access 与 remote use-after-free 必须 fail closed；这构成 Physical Device Binding Receipt 的必要下界，但尚未绑定 stable device UUID、boot/reset epoch、driver/runtime/firmware 与 target nonce acknowledgment。下一步课程 117 建立 reset/remap/hotplug 故障模型，验证旧 physical binding receipt 必须失效。
 
 ## 已完成章节
 
@@ -141,10 +141,13 @@ permalink: /learning/pto-curriculum/
 | 2026-12-02 | NPU Load Receipt：从 ChipCallable 到多 Rank 设备准入 | `ArtifactKey → ChipCallable hashid → device staging → AICPU prewarm → rank receipt join` | [课程 114]({% post_url 2026-12-02-pto-npu-load-receipt-device-identity-multirank-admission %}) |
 
 | 2026-12-03 | Residency Generation Golden：旧 callable slot 与多端点注册 | hashid → local slot/generation → run_epoch → prepare/commit/abort | [课程 115]({% post_url 2026-12-03-pto-residency-generation-stale-slot-multirank-join-golden %}) |
+| 2026-12-04 | Physical Device Binding 下界：logical owner 与 peer-unmap | logical rank → private owner → provenance revoke → peer-unmap ack | [课程 116]({% post_url 2026-12-04-pto-device-binding-logical-rank-ownership-peer-unmap-receipt %}) |
+
 ## ISA 知识地图
 
 | 主题 | 已确认结论 | 状态 |
 | --- | --- | --- |
+| Logical device ownership 与 distributed teardown | L3 logical rank 选择当前拓扑 child；canonical identity + private frozen owner + bounds 约束 copy/dispatch/free；provenance 先于 native free 撤销；全 peer unmap ack 后 owner 才释放 global window | Worker/session-local ownership 已闭合；stable UUID、boot/reset epoch、software stack 与 target nonce ack 待课程 117 |
 | Callable residency generation 与 multi-endpoint admission | public hashid 固定逻辑内容；target-local `(callable_id, generation)` 阻断 slot ABA；descriptor envelope + `run_epoch` 阻断 stale launch；prepare/commit/abort 使 handle 仅在 complete-set join 后可见，cleanup-uncertain 必须阻断复用 | simpler local golden 与 fake endpoint fault injection 已闭合；stable physical device receipt、reset/remap 与真实多 NPU durable join 待补 |
 | NPU Cohort Manifest | compiled-spec ABI 只证明可调用，loaded artifact bytes digest 才证明执行身份；`TASK_DEVICE` 的 logical/physical map 不等于 stable device identity；before/after health 与 raw grid 必须在同 allocation 内闭环，hash/telemetry 位于 timed region 外；mandatory evidence 缺失使整个 pair invalid | 当前 main 有 build-root 隔离、ABI/map/raw-grid 锚点；canonical digest、telemetry adapter、policy 与 crash-safe seal 待实现 |
 | NPU Cohort Replay | dispatch 前 durable intent 固定 expected set；terminal 不可变；`PairSeal` 完成 file `fsync`、atomic replace 与 parent-directory `fsync` 后成为权威终态；index/report 可由 seal 重建，WAL 不与 seal 竞争真相源 | 当前 main 只有 results 快照、逐文件 perf 发布与单文件 atomic helper；PairSeal/WAL/CAS/crash harness 待实现 |
@@ -257,7 +260,7 @@ permalink: /learning/pto-curriculum/
 | 仓库 | 最近分析 commit | 已覆盖文件/符号 | 覆盖状态 |
 | --- | --- | --- | --- |
 | pto-isa | [b1d460ee](https://github.com/hw-native-sys/pto-isa/commit/b1d460ee8c001585ede36b68ba3678dc5a226bbf) | 既有 Tile/DMA/GEMM/TPipe/Reduce/Online Softmax 与 recovery；新增 RDMA completion record export 修正、workspace 完整 allocation-plan 边界、revisioned admission token、resource-vector reservation 与 reclaim/census 闭环 | ISA 深挖 45 |
-| simpler | [e151a2d5](https://github.com/hw-native-sys/simpler/commit/e151a2d5433fbc2acdfd21eca41afe3a7cca07c2) | 既有 Worker/task fan-in、workspace owner、census/admission 与 hidden binding；`remote_wire` Frame/COMPLETION 的 session/worker/sequence、strict decode 与 sequence matching 为 rank frontier 提供最小 source identity；明确 wire completion 不等于 durable snapshot evidence | 跨仓深挖 11 |
+| simpler | [50987371](https://github.com/hw-native-sys/simpler/commit/5098737128a1832eea9d525df137e6704189cb85) | 既有 Worker/task、callable residency generation 与 multi-endpoint admission；新增 logical child device-memory selector、canonical Buffer/private owner、provenance-first revoke、Global CommDomain all-peer unmap/release | runtime/device 深挖（课程 114–116）；stable physical receipt 待补 |
 | PTOAS | [b43b4404](https://github.com/hw-native-sys/PTOAS/commit/b43b440428318953313ac5903c957755958d5197) | 既有 InsertSync/memplan/ReserveBuffer/Pipe ABI、VPTO live range/remat、LLVM/HiVM/Bisheng machine evidence；新增 four-cell RepetitionJoin 的 blocked paired StatisticalSeal、invalid/valid-extreme 与 stopping 边界 | 跨仓持续深挖（课程 107） |
 | pypto | [442b793f](https://github.com/hw-native-sys/pypto/commit/442b793f38ab7ff43ab6304d6bc34fb001841f81) | 既有 Tensor→Tile/partition、prefetch、Artifact recovery 与 grouped VF ABI；新增 `hardware_loop` contract、Reg/Mask-only carry、`scf.for iter_args/yield`、dynamic loop-invariant view-origin capture 与 compile tests | 跨仓深挖 31 |
 | pypto-lib | [5b8d1e9](https://github.com/hw-native-sys/pypto-lib/commit/5b8d1e9846ff7401f0f8525bc5a5b67c8191c13e) | build_swa_metadata、decode_sparse_attn_csa、golden | 深挖 1 |
@@ -2908,3 +2911,47 @@ permalink: /learning/pto-curriculum/
 | pypto-serving | 无新增 | 不提前转 serving |
 
 - 下一章：**Physical Device Binding Receipt——device index remap、reset/hotplug 与 target acknowledgment**。
+
+## 课程 116 增量（2026-12-04）
+
+- 文章：[PTO 全栈课程（116）：Physical Device Binding 的下界——logical rank、private ownership 与 peer-unmap receipt]({% post_url 2026-12-04-pto-device-binding-logical-rank-ownership-peer-unmap-receipt %})。
+- 源码基线：simpler [`50987371`](https://github.com/hw-native-sys/simpler/commit/5098737128a1832eea9d525df137e6704189cb85)，相对课程 115 的 [`1302d371`](https://github.com/hw-native-sys/simpler/commit/1302d371d25c6f856231b26e85e10e88c1f9a657) 前进 [23 个提交](https://github.com/hw-native-sys/simpler/compare/1302d371d25c6f856231b26e85e10e88c1f9a657...5098737128a1832eea9d525df137e6704189cb85)。直接研究已合入 [PR #3443](https://github.com/hw-native-sys/simpler/pull/3443) 与 [PR #3429](https://github.com/hw-native-sys/simpler/pull/3429)。
+- 所选仓库：只选 **simpler**。allocation ownership 与 distributed teardown 属于同一 Buffer 生命周期；其他五仓不参与这条因果链，不机械扩仓。
+- 课程位置：第二阶段 runtime/device；承接课程 115 的 callable generation，把证据边界从“执行哪个 slot”推进到“哪个 logical child 持有 backing、何时允许释放”。
+- 新覆盖文件/符号：
+  - [`device_memory.py::{DynamicDeviceMemory,FixedDeviceMemory}`](https://github.com/hw-native-sys/simpler/blob/5098737128a1832eea9d525df137e6704189cb85/python/simpler/device_memory.py)：动态 allocation 与固定 window 的 capability 分离。
+  - [`worker.py::{device_memory,_malloc_device_buffer,_record_device_alloc,_free_device_buffer,_release_global_domain_node}`](https://github.com/hw-native-sys/simpler/blob/5098737128a1832eea9d525df137e6704189cb85/python/simpler/worker.py)：logical rank selection、private frozen snapshot、owner/bounds/lifetime gate、先撤销 provenance 后 native free、domain release。
+  - [`buffer-abi.md`](https://github.com/hw-native-sys/simpler/blob/5098737128a1832eea9d525df137e6704189cb85/docs/buffer-abi.md)：canonical identity、backend descriptor 与 typed view 的职责分离。
+  - [`remote-l3-worker-design/protocol.md`](https://github.com/hw-native-sys/simpler/blob/5098737128a1832eea9d525df137e6704189cb85/docs/remote-l3-worker-design/protocol.md)：task completion/cancel 不构成 Fabric reclamation proof；owner release 等待全 participant unmap。
+- 新确认不变量：
+  1. L3 `worker_id` 是 `device_ids` 的 logical index；`device_ids=[3,1]` 中 rank 0 当前映射 device 3，不能把 0 当 physical id。
+  2. canonical identity 管 allocation incarnation，private `owner_worker_id` 管 endpoint，descriptor 管 byte bounds；三者不能由可变 public Buffer 替代。
+  3. accepted/in-flight/abandoned consumer 未退休时不能 free；free 必须先撤销 provenance，再调用 native allocator，失败时宁可保守残留也不保留可 dispatch 的 dangling capability。
+  4. global window 的 task completion/cancel 不等于 remote unmap；owner release 必须晚于全 peer acknowledgment，partial fan-out 先使 public committed view 失效。
+  5. 上述证明只在当前 Worker/session 拓扑内成立；没有 stable device UUID、boot/reset epoch、driver/runtime/firmware identity 或 target nonce ack，不能称为 durable physical-device receipt。
+- 具体演算：L3 `device_ids=[3,1]`；logical rank 0 分配 `float32[3]`（12 bytes），只能向 rank 0 dispatch/free。直接单测再用 13-byte allocation 验证 offset 9 写 4 bytes 成功、offset 10 写 4 bytes 越界、wrong-rank/cross-Worker free 拒绝、正确 free 后 committed bytes 回落。
+- 测试证据：`test_l3_memory_is_bound_to_its_child_rank` 固定 logical/physical 映射与 ownership/bounds；`test_global_domain_unmap_failure_on_remote_node` 固定任一 peer timeout 使 reclaim 失败；`test_l2_global_domain_unmap_refuses_unsettled_run` 固定 abandoned run 阻止 quiescence；`test_node_release_invalidates_committed_view_before_partial_fanout_failure` 固定 partial release fail closed；`test_local_global_domain_public_buffer_does_not_mutate_registered_owner` 固定 private snapshot 抵抗 public owner mutation。
+- 知识债：stable device UUID/topology fingerprint、boot/reset epoch、device index remap、hotplug invalidation、driver/runtime/firmware identity、target nonce acknowledgment、真实多 NPU teardown timeout 与 crash recovery。
+
+### ISA / 全栈知识地图增量
+
+| 层次 | 本章补齐 | 尚未闭合 |
+| --- | --- | --- |
+| ISA payload → Tensor backing | Tile/Fragment 由 DEVICE Tensor view 间接引用 canonical Buffer；不复制 device bytes | 无新 ISA 指令语义 |
+| logical child binding | selector rank → private owner → chip dispatch/copy/free | 跨 Worker/session 的 stable physical identity |
+| allocation lifetime | identity generation、bounds、active-use、provenance-first revoke | reset 中断、crash 后 durable tombstone |
+| distributed teardown | all-peer unmap ack → owner release；partial failure 先隐藏 committed view | 真机 Fabric timeout、late access 与 recovery golden |
+| physical receipt | 已建立“谁可访问、何时失效”的必要下界 | UUID、boot epoch、software stack digest、nonce-bound target ack |
+
+### 仓库覆盖矩阵增量
+
+| 仓库 | 本章覆盖 | 结论 |
+| --- | --- | --- |
+| pto-isa | 无新源码 | 核心 ISA 地图保持；本章补 runtime backing lifecycle |
+| PTOAS | 无新源码 | lowering/object identity 沿用前章，不重复展开 |
+| pypto | 无新源码 | artifact/callable load 边界已由课程 113–114 覆盖 |
+| simpler | 主研究仓 | device-memory selector、private allocation ownership、peer-unmap/release receipt |
+| pypto-lib | 无新增 | 未进入 kernel/model library 新主题 |
+| pypto-serving | 无新增 | 不提前转 serving |
+
+- 下一章：**Reset-Epoch Receipt Golden——device index remap、hotplug 与 target nonce 如何让旧 physical binding fail closed**。
