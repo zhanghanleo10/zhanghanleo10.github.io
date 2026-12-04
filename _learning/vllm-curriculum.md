@@ -7,7 +7,7 @@
 ## 当前阶段
 
 - 阶段 9：测试、性能与故障诊断，聚焦 fatal failure、timeout、资源回收和诊断证据链。
-- 当前主线：第 103 章沿 FT retry 追到 Engine admission fence、污染 KV 驱逐、Worker device synchronize、状态清理与恢复投票；确认当前安全边界依赖“停步 + 全设备静止 + 全票提交”，而普通 RPC/设备资源尚无显式 generation identity。下一章构造 late reply、stale KV、stream resume 与 quarantine release 的真机故障 Golden。
+- 当前主线：第 104 章审计 NIXL EP 真机 FT E2E，确认现有 Golden 直接证明 stream 跨故障继续、100 个非空 chunk、单一 length 终态与恢复后服务精度；token-ID exactly-once、真正跨轮 late reply、KV poison 与 synchronize 失败后的 quarantine release 仍未被直接观测。下一章聚焦 generation-tagged RPC reply，用可控跨轮迟到构造 `(generation, rpc_seq)` fail-closed Golden。
 
 ## 已完成章节
 
@@ -117,6 +117,7 @@
 | 2026-12-01 102 | `RPC absolute deadline → queue remaining → evidence/cleanup reserve` | [`08c86d27`](https://github.com/vllm-project/vllm/commit/08c86d27333cce0d8ac73c587e562394bf1ae0be) | [PP Deadline Propagation]({{ '/articles/vllm-pp-deadline-propagation-remaining-budget/' | relative_url }}) |
 | 2026-12-02 103 | `UNHEALTHY admission fence → device synchronize → state cleanup → recovery vote` | [`24e6c762`](https://github.com/vllm-project/vllm/commit/24e6c762001615ae2f48512cdaf56869c166aab7) | [PP Device Generation Fence]({{ '/articles/vllm-pp-device-generation-fence/' | relative_url }}) |
 
+| 2026-12-04 104 | `post-DP-sync fault → dirty KV eviction → retry vote → 100-chunk stream resume` | [`c74eab17`](https://github.com/vllm-project/vllm/commit/c74eab17f1fdf681ee4e02c640779a677470b200) | [FT Retry Golden]({{ '/articles/vllm-ft-retry-golden-stream-resume-proof-boundary/' | relative_url }}) |
 ## 既有专题（课程前置资料）
 
 - [v0.22.1 EngineCore 基类]({{ '/articles/vllm-enginecore-source-walkthrough/' | relative_url }})：旧版本逐函数专题，后续课程会基于当前 `main` 标注漂移。
@@ -2853,3 +2854,36 @@
 - 新知识债：late response identity；KV/workspace/connector buffer generation lease；同步失败的 context teardown；PP+TP/DP/EP 真机注入；恢复投票与 stale device write 的联合 Golden。
 - 下一章：**PP Generation Fence 的真机故障 Golden——Late Reply、Stale KV、Stream Resume 与 Quarantine Release。**
 
+
+
+## 第 104 章课程账本增量
+
+- 日期：2026-12-04
+- 章节：**FT Retry Golden——100-token Stream Resume 证明了什么**
+- 源码基线：[`c74eab17`](https://github.com/vllm-project/vllm/commit/c74eab17f1fdf681ee4e02c640779a677470b200)，为研究时默认分支最新提交；相对第 103 章基线前进 [183 个提交](https://github.com/vllm-project/vllm/compare/24e6c762001615ae2f48512cdaf56869c166aab7...c74eab17f1fdf681ee4e02c640779a677470b200)。直接研究的 E2E、恢复状态机、Worker fence、KV 驱逐、executor/sentinel 单测相对中间复核点 `93434eb7` 均 byte-identical。
+- 文章：[FT Retry Golden——100-token Stream Resume 证明了什么]({{ '/articles/vllm-ft-retry-golden-stream-resume-proof-boundary/' | relative_url }})。
+- 课程位置：阶段 9“测试、性能与故障诊断”；承接第 103 章的 generation fence，审计一个已合入真机 Golden 的 failpoint、oracle 与证明边界，不扩写新的恢复协议。
+- 前置依赖：第 101 章的多层 deadline；第 102 章的 absolute budget；第 103 章的 Engine admission fence、dirty KV eviction、device synchronize 与 all-rank recovery vote。
+- 完整调用链：`OpenAI completion stream → 首个非空 chunk → collective_rpc arm → rank 1 post-DP-sync exception → EngineCoreSentinel.on_fault → clear contaminated KV hashes → preempt running requests → POST retry(same round_id) → WorkerSentinel.retry/device synchronize → group rebuild → all-rank MIN vote → stable-prefix recompute → 100-chunk completion`。
+- 新覆盖文件与符号：
+  - [`tests/v1/fault_tolerance/test_fault_tolerance_e2e.py::test_injected_fault_retry_recovers_all_ranks`](https://github.com/vllm-project/vllm/blob/c74eab17f1fdf681ee4e02c640779a677470b200/tests/v1/fault_tolerance/test_fault_tolerance_e2e.py)：NIXL EP 2-GPU failpoint、stream consumer、100-chunk/length oracle 与 GSM8K probe。
+  - [`EngineCoreSentinel::{on_fault,_clear_contaminated_blocks,_drain_batch_queue,_recover_and_vote,_mark_healthy}`](https://github.com/vllm-project/vllm/blob/c74eab17f1fdf681ee4e02c640779a677470b200/vllm/v1/fault_tolerance/engine_core_sentinel.py)：停步、污染失效、preempt、KV connector output drain 与恢复提交。
+  - [`WorkerSentinel::retry`](https://github.com/vllm-project/vllm/blob/c74eab17f1fdf681ee4e02c640779a677470b200/vllm/v1/worker/sentinel/gpu_worker_sentinel.py)：`torch.accelerator.synchronize()` 成功后才清 Worker/NIXL/EP 状态并重建 group。
+  - [`KVCacheManager.evict_blocks`](https://github.com/vllm-project/vllm/blob/c74eab17f1fdf681ee4e02c640779a677470b200/vllm/v1/core/kv_cache_manager.py)、[`BlockPool.evict_blocks`](https://github.com/vllm-project/vllm/blob/c74eab17f1fdf681ee4e02c640779a677470b200/vllm/v1/core/block_pool.py)：先取消 dirty block 的 prefix-cache 可命中性，引用仍非零时不立即复用。
+  - [`test_ft_rpc_failure_keeps_next_rpc_responses_aligned`](https://github.com/vllm-project/vllm/blob/c74eab17f1fdf681ee4e02c640779a677470b200/tests/v1/executor/test_executor.py) 与 [sentinel drain tests](https://github.com/vllm-project/vllm/blob/c74eab17f1fdf681ee4e02c640779a677470b200/tests/v1/fault_tolerance/test_engine_core_sentinel.py)。
+- 关键对象生命周期：同一 `Request` 从 `RUNNING → FENCED → PREEMPTED → RECOMPUTING → RUNNING → FINISHED`；已接受 `output_token_ids` 保留，失败 step 的 `num_in_flight_tokens` 和 stale outputs 清零，KV 从 prompt + 已接受输出的稳定历史重建。
+- 接口契约：`on_fault` 无 tensor 输出并独占 Scheduler 状态；Worker retry 在各进程独立执行并以 device synchronize 成功作为 cleanup 前置；recovery vote 使用 shape `[1]`、`int32` CPU tensor并以 `MIN==1` 提交；stream 测试持有 Python chunk list，不观测 token ID。
+- 具体演算：prompt 24 token + 已接受输出 12 token形成 36-token 稳定历史；一次乐观调度 8 token使 `num_computed_tokens=44`、`num_in_flight_tokens=8`。block size 16 时 dirty token 36–43 落入 block 2；hash 先驱逐、请求再 preempt，恢复后从 36-token 历史重算。
+- 新确认不变量：
+  1. 注入点在原 `sync_cudagraph_and_dp_padding` 返回后抛 Python exception，不模拟仍在执行的 device writer。
+  2. faulted 时 consumer 仍存活且无 exception；retry 后线程结束、100 个非空 text chunk、唯一 `length` 终态，是直接测试事实。
+  3. chunk count 不等于 token-ID trace；“一次重复 + 一次遗漏”理论上可保持计数，因此 exactly-once 未被证明。
+  4. dirty KV 先移除 hash 再随 preempt 释放引用；测试没有 block poison/canary，故“不再读取”是代码结构证据，不是直接反事实观测。
+  5. executor 单测把旧/新 reply 预装进 FIFO，证明完整消费后的对齐，不是旧 reply 在下一 RPC 已开始后才到达。
+  6. synchronize 成功路径证明 cleanup 顺序；没有 synchronize 失败/挂起 failpoint，也没有 quarantine release witness。
+- 性能与替代：recompute 用重复 FLOPs 与恢复延迟换取简单的稳定前缀不变量；全设备 synchronize 牺牲并发换取清晰 quiescence。更强 Golden 可选无故障 token-ID trace 对比、KV poison canary、generation-tagged response/resource lease，成本依次落在确定性约束、设备侵入和热路径协议状态。
+- 测试事实：2 GPU、DP+EP、NIXL、eager、`Qwen/Qwen3-30B-A3B`；fault detection budget 由 30 秒 Gloo、30 秒 NIXL 与 margin 组成，deadline 75 秒；stream `max_tokens=100`、`temperature=0`、`ignore_eos=true`；故障前后各 256 道 5-shot GSM8K，绝对 accuracy 至少 0.8，恢复后相对下降不超过 0.08。
+- 事实/推断边界：代码与测试直接证明 stream liveness、固定 chunk count、终态和恢复后服务精度；stale KV 未读、late reply 隔离和 quarantine 安全释放仍是由实现顺序支持的推断或待实现建议，不是当前 Golden 的直接事实。
+- 新知识债：无故障/恢复 token-ID digest 对照；真正跨轮 late reply failpoint；KV poison/canary；synchronize failure/context teardown/quarantine；PP/TP/async scheduling/CUDA Graph/多节点覆盖。
+- 七篇回顾：本章编号 104，不触发；下一次在第 105 章正常新内容后追加。
+- 下一章：**Generation-tagged RPC Reply——`(generation, rpc_seq)` 如何让 Late Reply 不能对齐到新 Future。**
