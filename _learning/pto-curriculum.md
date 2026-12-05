@@ -6,7 +6,7 @@ permalink: /learning/pto-curriculum/
 
 # PTO 全栈课程账本
 
-最后更新：2026-12-04。
+最后更新：2026-12-05。
 
 ## 总体路线
 
@@ -19,7 +19,7 @@ permalink: /learning/pto-curriculum/
 7. simpler Host/AICPU/AICore runtime、TensorMap/RingBuffer
 8. pypto-lib kernel/模型、Golden、性能与 serving 集成
 
-当前阶段：课程 116 沿 simpler 的 `logical child rank → canonical Buffer identity/private owner → dispatch/free → all-peer unmap acknowledgment`，确认当前 Worker/session 内的 wrong-chip access 与 remote use-after-free 必须 fail closed；这构成 Physical Device Binding Receipt 的必要下界，但尚未绑定 stable device UUID、boot/reset epoch、driver/runtime/firmware 与 target nonce acknowledgment。下一步课程 117 建立 reset/remap/hotplug 故障模型，验证旧 physical binding receipt 必须失效。
+当前阶段：课程 117 沿 simpler 的 `Worker.init → ExecutionEnvironment → BufferLocation → source attach → native submit/quarantine`，确认五元组 environment 能在副作用前拒绝旧 native binding，但它明确不是 external RTS reset detector，也不能证明 ordinal 背后的物理设备未被 remap/hotplug。下一步课程 118 研究 external owner 的 Reset Receipt WAL：如何冻结 admission、持久记录 quarantine，并在 stable device identity 与 fresh target ACK 成立后 crash-safe 地提交新 epoch。
 
 ## 已完成章节
 
@@ -142,11 +142,13 @@ permalink: /learning/pto-curriculum/
 
 | 2026-12-03 | Residency Generation Golden：旧 callable slot 与多端点注册 | hashid → local slot/generation → run_epoch → prepare/commit/abort | [课程 115]({% post_url 2026-12-03-pto-residency-generation-stale-slot-multirank-join-golden %}) |
 | 2026-12-04 | Physical Device Binding 下界：logical owner 与 peer-unmap | logical rank → private owner → provenance revoke → peer-unmap ack | [课程 116]({% post_url 2026-12-04-pto-device-binding-logical-rank-ownership-peer-unmap-receipt %}) |
+| 2026-12-05 | Reset-Epoch Receipt：DeviceLocation 与 quarantine | ExecutionEnvironment → BufferLocation → stale-source refusal → quarantine | [课程 117]({% post_url 2026-12-05-pto-reset-epoch-device-location-quarantine-receipt %}) |
 
 ## ISA 知识地图
 
 | 主题 | 已确认结论 | 状态 |
 | --- | --- | --- |
+| Device context incarnation 与 reset receipt | `ExecutionEnvironment=(process, incarnation, context_generation, device_id, borrowed)`；`BufferLocation` 捕获完整 tuple，wrap/descriptor/submit 在 identity mint、materialization、native call 前拒绝 stale source；失败 teardown 保留 binding 与 cleanup debt | Worker/native-context 换代已 fail closed；external reset、stable device identity、boot epoch、fresh target ACK 与 crash-safe recovery WAL 待课程 118 |
 | Logical device ownership 与 distributed teardown | L3 logical rank 选择当前拓扑 child；canonical identity + private frozen owner + bounds 约束 copy/dispatch/free；provenance 先于 native free 撤销；全 peer unmap ack 后 owner 才释放 global window | Worker/session-local ownership 已闭合；stable UUID、boot/reset epoch、software stack 与 target nonce ack 待课程 117 |
 | Callable residency generation 与 multi-endpoint admission | public hashid 固定逻辑内容；target-local `(callable_id, generation)` 阻断 slot ABA；descriptor envelope + `run_epoch` 阻断 stale launch；prepare/commit/abort 使 handle 仅在 complete-set join 后可见，cleanup-uncertain 必须阻断复用 | simpler local golden 与 fake endpoint fault injection 已闭合；stable physical device receipt、reset/remap 与真实多 NPU durable join 待补 |
 | NPU Cohort Manifest | compiled-spec ABI 只证明可调用，loaded artifact bytes digest 才证明执行身份；`TASK_DEVICE` 的 logical/physical map 不等于 stable device identity；before/after health 与 raw grid 必须在同 allocation 内闭环，hash/telemetry 位于 timed region 外；mandatory evidence 缺失使整个 pair invalid | 当前 main 有 build-root 隔离、ABI/map/raw-grid 锚点；canonical digest、telemetry adapter、policy 与 crash-safe seal 待实现 |
@@ -260,7 +262,7 @@ permalink: /learning/pto-curriculum/
 | 仓库 | 最近分析 commit | 已覆盖文件/符号 | 覆盖状态 |
 | --- | --- | --- | --- |
 | pto-isa | [b1d460ee](https://github.com/hw-native-sys/pto-isa/commit/b1d460ee8c001585ede36b68ba3678dc5a226bbf) | 既有 Tile/DMA/GEMM/TPipe/Reduce/Online Softmax 与 recovery；新增 RDMA completion record export 修正、workspace 完整 allocation-plan 边界、revisioned admission token、resource-vector reservation 与 reclaim/census 闭环 | ISA 深挖 45 |
-| simpler | [50987371](https://github.com/hw-native-sys/simpler/commit/5098737128a1832eea9d525df137e6704189cb85) | 既有 Worker/task、callable residency generation 与 multi-endpoint admission；新增 logical child device-memory selector、canonical Buffer/private owner、provenance-first revoke、Global CommDomain all-peer unmap/release | runtime/device 深挖（课程 114–116）；stable physical receipt 待补 |
+| simpler | [eadca995](https://github.com/hw-native-sys/simpler/commit/eadca995063e8db456228c518120e06879d2b0d9) | 既有 Worker/task、callable residency 与 logical child ownership；新增 `ExecutionEnvironment` 五元组、`BufferLocation` stale-source fence、borrowed/owned teardown 与 quarantine 边界 | runtime/device 深挖（课程 114–117）；external reset receipt WAL、stable device identity 与 recoverable quarantine 待补 |
 | PTOAS | [b43b4404](https://github.com/hw-native-sys/PTOAS/commit/b43b440428318953313ac5903c957755958d5197) | 既有 InsertSync/memplan/ReserveBuffer/Pipe ABI、VPTO live range/remat、LLVM/HiVM/Bisheng machine evidence；新增 four-cell RepetitionJoin 的 blocked paired StatisticalSeal、invalid/valid-extreme 与 stopping 边界 | 跨仓持续深挖（课程 107） |
 | pypto | [442b793f](https://github.com/hw-native-sys/pypto/commit/442b793f38ab7ff43ab6304d6bc34fb001841f81) | 既有 Tensor→Tile/partition、prefetch、Artifact recovery 与 grouped VF ABI；新增 `hardware_loop` contract、Reg/Mask-only carry、`scf.for iter_args/yield`、dynamic loop-invariant view-origin capture 与 compile tests | 跨仓深挖 31 |
 | pypto-lib | [5b8d1e9](https://github.com/hw-native-sys/pypto-lib/commit/5b8d1e9846ff7401f0f8525bc5a5b67c8191c13e) | build_swa_metadata、decode_sparse_attn_csa、golden | 深挖 1 |
@@ -2955,3 +2957,51 @@ permalink: /learning/pto-curriculum/
 | pypto-serving | 无新增 | 不提前转 serving |
 
 - 下一章：**Reset-Epoch Receipt Golden——device index remap、hotplug 与 target nonce 如何让旧 physical binding fail closed**。
+
+## 课程 117 增量（2026-12-05）
+
+- 文章：[PTO 全栈课程（117）：Reset-Epoch Receipt——DeviceLocation 能挡住 stale binding，却认不出换卡]({% post_url 2026-12-05-pto-reset-epoch-device-location-quarantine-receipt %})。
+- 源码基线：simpler [`eadca995`](https://github.com/hw-native-sys/simpler/commit/eadca995063e8db456228c518120e06879d2b0d9)，相对课程 116 的 [`50987371`](https://github.com/hw-native-sys/simpler/commit/5098737128a1832eea9d525df137e6704189cb85) 前进 [15 个提交](https://github.com/hw-native-sys/simpler/compare/5098737128a1832eea9d525df137e6704189cb85...eadca995063e8db456228c518120e06879d2b0d9)。直接复核当前源码，并回溯已合入 [PR #2587](https://github.com/hw-native-sys/simpler/pull/2587) 与 [PR #2695](https://github.com/hw-native-sys/simpler/pull/2695)。
+- 所选仓库：只选 **simpler**。本章研究 direct L2 external pointer 从 native environment binding 到 submit/quarantine 的一条生命周期；其他五仓不参与这条因果链。
+- 课程位置：第二阶段 runtime/device physical binding 与 recovery；承接课程 116 的 logical ownership，不重复 ISA 指令语义，也不进入 serving。
+- 新覆盖文件/符号：
+  - [`chip_worker.h/.cpp`](https://github.com/hw-native-sys/simpler/blob/eadca995063e8db456228c518120e06879d2b0d9/src/common/worker/chip_worker.cpp)：`ExecutionEnvironment`、`next_environment_incarnation`、owned/borrowed `context_generation`、成功 teardown 清除与失败 cleanup 保留。
+  - [`worker.py`](https://github.com/hw-native-sys/simpler/blob/eadca995063e8db456228c518120e06879d2b0d9/python/simpler/worker.py)：`device_location` 捕获五元组，`_attach_source_buffers_locked` 在 materialization 前 reserve/rollback source use。
+  - [`buffer.py`](https://github.com/hw-native-sys/simpler/blob/eadca995063e8db456228c518120e06879d2b0d9/python/simpler/buffer.py)：`BufferLocation`、`_DeviceBufferSource`、PID-before-mutex、range/overlap/descriptor/liveness gate。
+  - [recovery 文档](https://github.com/hw-native-sys/simpler/blob/eadca995063e8db456228c518120e06879d2b0d9/docs/troubleshooting/aicore-retirement-recovery.md)：owned fatal recovery 与 borrowed process-lifetime quarantine 的责任边界。
+- 新确认不变量：
+  1. environment 五元组任一字段变化或变成 `None`，旧 source 必须在 identity mint、mapping/materialization 与 native call 前拒绝。
+  2. `context_generation`、Buffer generation、run epoch 是三条独立时钟，不能互相替代。
+  3. successful teardown 才能清空 environment；failed teardown 保留原 binding、资源与 cleanup debt。
+  4. caller-supplied borrowed generation 是可消费的逻辑声明，不是硬件测得的 reset counter；ordinal 也不是 stable physical identity。
+  5. environment mismatch 只证明本次未提交，不能证明旧 run 已完成；late ACK 不能自动完成先前失败的 close/drain/release。
+- 具体演算：borrowed `E0=(pid,41,77,0,true)`，外部 pointer `0x8000`、64 B，构成 `FLOAT32[4,4]`；新 environment `E1=(pid,42,78,0,true)` 后旧 wrap/descriptor/submit 全部早拒绝。若 external reset 后 E0 未变化，当前代码无法观测 ordinal 背后的换卡或 VA reuse。
+- 测试证据：
+  - [`test_source_environment_change_refuses_before_identity_or_attachment`](https://github.com/hw-native-sys/simpler/blob/eadca995063e8db456228c518120e06879d2b0d9/tests/ut/py/test_worker/test_l2_argument_binding.py) 改变字段 0–4 与 `None`，固定无 identity burn、无 materialize、无 native call、无 attachment/use。
+  - [`TestChipWorkerExecutionEnvironment`](https://github.com/hw-native-sys/simpler/blob/eadca995063e8db456228c518120e06879d2b0d9/tests/ut/py/test_chip_worker.py) 固定 owned/borrowed 唯一性、generation=77、refusal 保留 identity、成功 finalize 清除；failed close 必须保留 binding 到 retry。
+- 事实/推断边界：当前代码/测试证明本进程 native environment 换代 fail closed；PR #2587 明确声明它不检测 external RTS reset，也不证明 arbitrary pointer ownership。stable device identity、boot/reset epoch、software-stack identity 与 fresh target ACK 组成 receipt 是基于缺口的设计推断。
+- 知识债：external owner generation 真实性、stable device ID、hotplug/remap/VA-reuse 故障注入、receipt WAL、quarantine budget 与外部恢复后的受控回收。
+
+### ISA / 全栈知识地图增量
+
+| 层次 | 本章补齐 | 尚未闭合 |
+| --- | --- | --- |
+| DEVICE Tensor source | external pointer → `BufferLocation` → frozen descriptor → source use → L2 materialization | 无新 ISA 指令语义 |
+| native environment | PID + incarnation + context generation + ordinal + ownership policy | external reset 与 physical identity |
+| generation axes | context、Buffer、run 三代独立，分别阻断 context/pointer/slot ABA | 跨进程 durable epoch join |
+| failure/recovery | mismatch 早拒绝；failed teardown 与 unknown completion 保留 debt/quarantine | reset receipt WAL、recoverable quarantine |
+| target evidence | retirement epoch/COND nonce 证明局部 Core quiescence | whole-device stable identity 与 reset commit ACK |
+
+### 仓库覆盖矩阵增量
+
+| 仓库 | 本章覆盖 | 结论 |
+| --- | --- | --- |
+| pto-isa | 无新源码 | 核心 ISA 地图保持；本章补 runtime pointer binding |
+| PTOAS | 无新源码 | lowering/object identity 沿用前章，不重复展开 |
+| pypto | 无新源码 | artifact/load 边界已覆盖，本章不扩仓 |
+| simpler | 主研究仓 | ExecutionEnvironment、BufferLocation、source attach 与 quarantine |
+| pypto-lib | 无新增 | 未进入 kernel/model library 新主题 |
+| pypto-serving | 无新增 | 不提前转 serving |
+
+- 下一章：**Reset Receipt WAL——external owner 如何把 quarantine、physical reset、stable identity 验证与 epoch commit 组成 crash-safe 事务。**
+
