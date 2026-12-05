@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 15：Serving 断连取消——从 HTTP disconnect 到 KV 安全释放"
 description: "追踪 OpenAI StreamingResponse、AsyncLLM.generate、OutputProcessor、AsyncMPClient 与 Scheduler 如何把客户端断连收敛成幂等 ABORT，并解释迟到输出与在途 GPU 写的安全边界。"

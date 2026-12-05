@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 35：磁盘满了也必须按时 KILL——Durability Failure 与 Containment Deadline"
 description: "从 vLLM 当前 shared process deadline、Worker 5+4 秒升级链与 bounded telemetry 出发，推导 ENOSPC、EIO、慢 fsync 下 durability 不得劫持 containment 的最小契约。"

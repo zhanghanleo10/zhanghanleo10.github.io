@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 32：死亡不是同一种回执——MP、Ray 与 External Launcher 的 Shutdown Golden"
 description: "把同一条 shutdown 时间线映射到 MP process、Ray actor 与 torchrun rank，定义 backend-neutral 事件、late ack 接受规则和 reap failure 终态。"

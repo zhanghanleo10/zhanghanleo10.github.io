@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Cleanup 做完，谁来唤醒：Durable Revision、无丢失唤醒与 Recovery-to-Normal 交接"
 description: "从 CPU_SIM TPipe 的 mutex、condition_variable 与 slot 状态转换出发，解释 durable revision 如何承受通知丢失和进程崩溃，以及 RECOVERY_ONLY 如何原子交接回 NORMAL。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Build Phase Journal 自己损坏怎么办：双槽 Manifest、Torn Record 与 Deterministic Replay"
 description: "从 PyPTO ArtifactStore 已有的 marker-last publication 出发，推导一个能抵抗 torn record、陈旧 CURRENT 指针和 crash-after-rename 的最小双槽 build journal。"

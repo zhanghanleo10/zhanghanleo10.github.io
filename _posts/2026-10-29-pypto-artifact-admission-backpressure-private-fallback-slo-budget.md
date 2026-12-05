@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "等不到共享容量怎么办：PyPTO Artifact Admission Backpressure、Private Fallback 与 SLO Budget"
 description: "从 PyPTO 已有 BuildDisposition.PRIVATE 出发，区分 storage fallback 与 capacity policy，并推导 wait、private fallback、reject 的 deadline-aware 决策边界。"

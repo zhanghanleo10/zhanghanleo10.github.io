@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Manifest 换到一半崩了怎么办：Snapshot、Log Segment 与 Atomic Cutover"
 description: "从 PTO AsyncCompletionRecord 与 workspace 生命周期出发，推导 crash-safe snapshot、versioned manifest、segment rotation 和恢复选择规则。"

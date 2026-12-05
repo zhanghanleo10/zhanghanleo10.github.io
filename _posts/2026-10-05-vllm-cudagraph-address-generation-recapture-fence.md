@@ -1,4 +1,5 @@
 ---
+published: false
 layout: article
 title: "Reset 以后 Graph 还能 replay 吗：地址代际、Recapture Fence 与 Rebinding Golden"
 description: "从 vLLM 的 CUDA Graph dispatch、Elastic EP recapture 与 Sleep Mode 原址恢复出发，解释 shape key 为什么不是 replay 许可证，以及地址改变和原址恢复各自需要什么证据。"

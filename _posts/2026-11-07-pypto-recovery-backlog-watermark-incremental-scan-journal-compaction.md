@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Recovery Queue 越积越多怎么办：PyPTO Backlog Watermark、Incremental Scan 与 Journal Compaction"
 description: "从 PyPTO 当前按 key 的 READY 候选扫描与完整 manifest 校验出发，推导可重建的恢复索引、增量扫描水位和不丢失 BLOCKED 任务的 journal compaction 协议。"

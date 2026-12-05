@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 09：partition_view 如何变成 GlobalTensor——从逻辑切片到 TLOAD 地址"
 description: "沿 PyPTO 与 PTOAS 追踪 tile.load：offsets、shapes、valid_shape 如何成为 partition_view、五维 GlobalTensor 描述符与最终 TLOAD 地址。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（104）：FT Retry Golden——100-token Stream Resume 证明了什么"
 description: "沿 NIXL EP 真机 E2E 追踪一次流式请求从故障、KV 失效、preempt、device synchronize 到恢复续跑，严格划定现有 Golden 对 late reply、stale KV 与 quarantine 的证明边界。"

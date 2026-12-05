@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Graph 局部降级时服务还算 Ready 吗：Serving Readiness、Degraded Capacity 与 Revalidation Backlog"
 description: "从 vLLM 当前 /health、admission control、SchedulerStats 与 CUDA Graph eager fallback 出发，区分进程存活、语义可服务、容量降级和恢复债务。"

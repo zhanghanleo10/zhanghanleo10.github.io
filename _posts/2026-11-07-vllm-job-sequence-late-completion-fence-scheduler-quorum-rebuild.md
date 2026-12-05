@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Generation 已切换但旧 Report 迟到怎么办：Job Sequence、Late Completion Fence 与 Scheduler Quorum Rebuild"
 description: "从 vLLM main 的 TransferResult、worker completion 聚合与 reset fence 出发，解释进程重启后的 job-id ABA 和匿名票数风险，并推导 generation-aware、rank-attributed quorum 的最小恢复协议。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 37：共享 Intent，不共享实现——VPTO 与 EmitC 的内存访问契约"
 description: "从当前两条 lowering 链出发，拆解 MemoryAccessIntent、AllocationCertificate、backend candidate 与 diagnostic parity 的最小边界。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Snapshot 写下了，Action 做过吗：ResetIntent WAL、Idempotent Replay 与 Torn-checkpoint Golden"
 description: "从 CPU_SIM TPipe 的同步 reset 事实出发，推导 register-before-action WAL、ACTION_UNKNOWN、幂等 reset token 与 torn-checkpoint 恢复协议。"

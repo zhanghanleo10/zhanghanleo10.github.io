@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "进程重启后谁证明旧 RDMA 已失权：Peer Generation、Retired Transfer Census 与 Boot Nonce"
 description: "沿 vLLM P2P KV offload 的 NIXL peer generation、retired transfer 与 source pin 生命周期，解释进程内 fencing 已解决什么，以及 crash-restart 后为何仍需要 generation-level teardown receipt。"

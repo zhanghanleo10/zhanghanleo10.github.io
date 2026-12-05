@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（98）：PP AttemptFinal——原子 Case Commit 与 Crash Replay"
 description: "从 forward benchmark 的内存 results 与最终 json.dump 出发，推导 PP rank-local terminal、AttemptFinal、原子 per-case 提交和崩溃恢复协议，解释何时结果才真正可见、怎样保留首因并拒绝跨 attempt 拼接。"

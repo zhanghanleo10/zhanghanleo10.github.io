@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "失败不等于 DMA 已停：KV Offload Promotion 的 Deferred Release Fence"
 description: "沿 Scheduler lookup、promotion JobResult、CPU primary allocator 与 reset_cache，解释为什么失败应立即触发重算，但旧 chunk 必须等到底层 I/O 确认停止后才能复用。"

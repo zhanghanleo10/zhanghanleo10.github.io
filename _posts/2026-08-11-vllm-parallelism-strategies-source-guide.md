@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 并行策略全景解析：TP、PP、DP、EP、PCP、DCP 与 P/D 分离"
 description: "基于 vLLM 当前主干源码，系统梳理 Tensor、Pipeline、Data、Expert、Prefill/Decode Context Parallel，以及 Sequence Parallel、Dual Batch Overlap 和 Prefill-Decode 分离，结合进程组、数据流、通信模式与部署案例说明每种策略为什么存在。"

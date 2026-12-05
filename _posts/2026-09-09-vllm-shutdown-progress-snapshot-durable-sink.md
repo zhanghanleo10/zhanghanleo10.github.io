@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 28：Kill 前的最后一份证据——Progress Snapshot 与 Parent-owned Durable Sink"
 description: "从 EngineCore fatal/cleanup 顺序与 DP supervisor 的 SIGTERM→join→SIGKILL 边界出发，推导 record-before-destroy、父进程持久化和缺失 final 的最小可验证协议。"

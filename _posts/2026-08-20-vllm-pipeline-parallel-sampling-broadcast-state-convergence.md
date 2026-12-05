@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 11：最后一个 PP Rank 采样之后——Token 广播与跨 Rank 状态收敛"
 description: "追踪 ModelRunner V2 中 PP hidden states、last-rank sampling、PPHandler 延迟广播、request-slot generation 防 ABA，以及唯一 ModelRunnerOutput 返回 EngineCore 的完整闭环。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程（115）：Residency Generation Golden——旧 callable slot 为什么不能冒充新载荷"
 description: "沿 simpler 的 hashid、callable_id、residency_generation 与 run_epoch，验证 slot 复用的 ABA 防护，并解释多端点注册为何必须 prepare/commit/abort 后才可见。"

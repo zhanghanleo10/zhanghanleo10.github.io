@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "旧 Cache Slot 何时可删：Artifact Reader Lease、Build Promotion Fence 与 Generation-safe GC"
 description: "从 PyPTO immutable Artifact Store 的真实 publication、promotion 与 runtime lifetime 出发，推导旧 cache slot 的 reader-safe、builder-safe 删除协议。"

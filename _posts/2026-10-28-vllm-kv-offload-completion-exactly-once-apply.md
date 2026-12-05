@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "一个 completion 到底只能算几次：KV Offload 的 Attempt Fence 与 Exactly-once Apply"
 description: "沿 GPU worker、scheduler 与 secondary tier 两级完成链，拆解 pending_count、reset fence、_jobs.pop 能保证什么，以及异常与重启边界为何仍不是可重放事务。"

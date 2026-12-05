@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 23：析构不是取消——TPipe 控制流余额与跨 Dispatch 信用归零"
 description: "从 scf.if、scf.for 到 A2/A3 与 A5 TPipe 析构，解释路径级 push/pop/free 余额、pending credit drain 的真实职责，以及当前 verifier 为什么不能证明 early-exit 安全。"

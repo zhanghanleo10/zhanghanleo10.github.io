@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Quarantine Debt 何时必须升级：Age×Bytes、Closure Rate 与 Admission Escalation"
 description: "沿 vLLM KV tiering 的 deferred release 真实路径，解释怎样从实时债务、回收斜率与剩余容量推导分级 admission，而不靠危险的固定 TTL。"

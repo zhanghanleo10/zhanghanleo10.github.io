@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Resource Lease 不该成为普通 Tensor：Prefetch Handle 的 Locality Contract 与 Lowering 边界"
 description: "沿 PyPTO async_prefetch 到 PTOAS/EmitC 的真实链路，解释资源意图、局部 handle、隐藏 workspace 与运行时 lease 应分别归谁所有。"

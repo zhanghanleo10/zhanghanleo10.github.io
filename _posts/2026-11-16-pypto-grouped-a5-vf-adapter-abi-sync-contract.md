@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "一个 UB base 怎样同时保真地址与同步：Grouped A5 VF adapter ABI"
 description: "沿 PyPTO VFHelper 到 PTOAS InsertSync/vecscope membar，拆解 parameter_indices、capture_byte_offsets 与 parameter_effects 如何组成可验证的 borrowed-UB 调用契约。"

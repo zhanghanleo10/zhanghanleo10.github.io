@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 28：Flag 没有时间戳——DIR_BOTH Early-exit 与跨 Dispatch Generation"
 date: 2026-09-07 09:15:00 +0800

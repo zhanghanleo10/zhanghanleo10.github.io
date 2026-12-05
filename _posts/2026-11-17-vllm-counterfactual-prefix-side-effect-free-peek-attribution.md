@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（89）：反事实 Prefix 怎样测而不改变现实——Side-effect-free Peek 与 Attribution Trace"
 description: "沿 OffloadingConnector、TieringOffloadingManager 与 AsyncLookupManager，证明普通 lookup 为何不能充当反事实 oracle，并推导有界、三态、异步的 peek 与 token-debt 归因契约。"

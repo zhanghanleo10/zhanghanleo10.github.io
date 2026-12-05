@@ -1,4 +1,5 @@
 ---
+published: false
 layout: article
 title: "Reset 到底重置了谁：Context Generation、Backend Reset Witness 与 Cross-backend Golden"
 description: "从 UniProc、Multiproc、Ray 与 External Launcher 的真实 shutdown 路径出发，定义可验证的 context generation 与 reset witness，解释何时才能安全解除 KV/activation quarantine。"

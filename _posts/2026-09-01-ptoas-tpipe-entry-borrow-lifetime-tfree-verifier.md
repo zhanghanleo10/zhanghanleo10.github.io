@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 22：Entry 借用不是 SSA 生命周期——TPipe 余额与 TFREE Verifier"
 description: "沿 TALLOC、TPUSH、TPOP、TFREE 追踪 TPipe entry 的生产者与消费者所有权，区分 Tile/GlobalData、split/nosplit，并审计 PTOVerifyTFree 的证明边界与默认 pipeline 缺口。"

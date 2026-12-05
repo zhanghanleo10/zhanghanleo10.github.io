@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "CUDA Graph 源码课程 02：Event 建立跨 Stream happens-before"
 description: "用 record、wait、query 与 synchronize 建立最小跨流依赖，并映射到 vLLM 权重预取和 Graph replay。"

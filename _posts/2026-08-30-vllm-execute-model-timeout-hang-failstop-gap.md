@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 20：超时不是一张网——TP RPC 300 秒与单卡 Hang 盲区"
 description: "沿 EngineCore.step、MultiprocExecutor Future 与 worker monitor 追踪一次执行停滞如何变成 fail-stop，并辨清当前 V1 尚未接线的 iteration timeout。"

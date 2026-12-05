@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTOAS Four-cell Join Transaction：完整对提交、Partial Retry 与冲突封存"
 description: "沿真实 Bisheng 调度脚本、PTODSL artifact cache 与 A5 board reporter，定义四象限 cell 如何以不可拆分事务完成 join，并处理缺格、重试、重复、冲突与 evidence-grade 不一致。"

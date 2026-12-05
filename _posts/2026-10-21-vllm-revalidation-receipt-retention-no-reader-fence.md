@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "旧 Attempt 的证据何时可删：Receipt Retention、Snapshot Reclamation 与 No-reader Fence"
 description: "从 vLLM batch queue、异步 GPU 输出与 CUDA Graph output 生命周期出发，推导旧 revalidation receipt 和 snapshot 的安全回收条件。"

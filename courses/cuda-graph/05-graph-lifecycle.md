@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "CUDA Graph 源码课程 05：Definition、Instantiation 与 Launch"
 description: "区分 cudaGraph_t、cudaGraphExec_t 与 launch stream，理解静态地址、内容更新和 Graph 收益的真实来源。"

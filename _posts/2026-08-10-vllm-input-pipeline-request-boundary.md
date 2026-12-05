@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 01：从 LLM.generate 到 EngineCoreRequest 的请求边界"
 description: "基于 vLLM main，追踪离线文本请求如何经 Renderer、InputProcessor 与 LLMEngine 变成可跨 EngineCore 边界传输的 EngineCoreRequest。"

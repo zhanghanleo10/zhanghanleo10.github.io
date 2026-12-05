@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（105）：Generation-tagged RPC Reply——Drain-then-raise 的边界与 Late Reply Fence"
 description: "沿 MultiprocExecutor 的广播请求、FutureWrapper 与每-rank response MQ，解释当前 drain-then-raise 为什么能保持 FIFO 对齐、timeout 后为何仍存在跨轮迟到风险，以及最小 generation/rpc_seq fence 应满足什么不变量。"

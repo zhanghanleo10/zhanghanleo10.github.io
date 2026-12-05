@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Compactor 如何取得唯一租约：Generation CAS、Reader Pin 与双 Supervisor 抢占"
 description: "从 PyPTO ArtifactStore 的 per-key flock、immutable publication 与 ArtifactRuntime 路径持有出发，推导 compactor generation lease、reader pin 和双 Supervisor fencing 协议。"

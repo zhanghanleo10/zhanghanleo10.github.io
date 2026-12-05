@@ -543,8 +543,6 @@ $$
 - 中 bucket：C4 Index K 与 Indexer compressor state；
 - 小 bucket：C128 主 KV。
 
-若要继续追物理 entry、Packed Slab、BlockPool 与 prefix hit 的具体映射，参见本站 [DeepSeek V4 KV Cache 与 vLLM 初学者指南](/articles/deepseek-v4-kvcache-vllm-beginner-guide/)。
-
 ## 19. 内核为什么要融合和多流并发
 
 该 NVIDIA 路径的 C4 Decode 在主 Attention 前有三个近似独立分支：

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 39：Proof 不是永久许可证——MemoryAccessVerdict 的失效边界"
 description: "从 PTOAS 的 ValueEvolution cache、AddressAnalysis、VPTOSoftPostUpdate 与 VMI safe-read proof 出发，定义 address、layout、range 和 owner generation 变化后的 verdict invalidation contract。"

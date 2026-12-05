@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "hw-native-sys 全栈解析：从 PTO Tile ISA 到 PyPTO 模型与推理服务"
 description: "系统梳理 hw-native-sys 组织 11 个公开仓库的功能边界、依赖关系和成熟度，并深入分析 pypto-lib 的算子、Qwen3、DeepSeek V4、Golden Harness 与 Serving 接口。"

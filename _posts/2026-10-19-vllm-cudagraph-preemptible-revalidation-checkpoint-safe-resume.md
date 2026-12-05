@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "执行到一半能停吗：Preemptible Revalidation、Stage Checkpoint 与 Safe Resume"
 description: "从 CUDA Graph replay、异步 copy event、persistent output 与跨 stream Tensor 生命周期出发，推导在线负载突增时可安全暂停和恢复的 revalidation 协议。"

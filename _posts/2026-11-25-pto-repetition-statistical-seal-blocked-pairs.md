@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTOAS Repetition Statistical Seal：配对样本、Run-order Block 与停止规则"
 description: "承接 Four-cell Join Transaction，说明四格实验怎样以完整 repetition 为统计单位，在轮换 run order、异常观测和停止规则下保持 remat 与 Bisheng 的因果边界。"

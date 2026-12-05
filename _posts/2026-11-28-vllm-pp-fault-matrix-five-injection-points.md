@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（100）：PP Fault Matrix——五个注入点如何收敛到唯一 AttemptFinal"
 description: "沿 vllm bench forward 的 calibration、device P2P、CUDA Graph replay、CPU gather 与 terminal publish 五个边界，建立能区分 FAILED、TIMED_OUT、MISSING 与 durable COMPLETE 的最小故障矩阵。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Private Artifact 何时能删：ArtifactRuntime Retention、对象缓存与 Cleanup Handoff"
 description: "沿 PyPTO 的 ArtifactBuild、resolve_persistent 与 ArtifactRuntime.load 追踪 private tree 的两条真实保留路径，并从路径引用、对象缓存和 Worker 注册推导安全清理协议。"

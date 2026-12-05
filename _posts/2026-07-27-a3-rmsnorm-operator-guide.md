@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "怎样写一个 A3 算子：以 RMSNorm 为例"
 description: "从 PyTorch 参考实现出发，用 PyPTO 编写、编译和验证 Ascend A3 RMSNorm，并沿生成的 PTO IR 解释 Tile 切分、FP32 归约、广播、A3 指令映射与性能调优。"

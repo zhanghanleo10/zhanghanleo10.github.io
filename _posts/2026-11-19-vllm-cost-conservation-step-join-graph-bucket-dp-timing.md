@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（91）：Cost Conservation Golden 的 Join 契约——Graph Bucket 与多 Rank Timing"
 description: "沿 SchedulerOutput、DPSyncState、BatchExecutionDescriptor 与 StepTimingCollector，证明当前 main 的成本证据在哪里断链，并定义可验证的 step/rank/graph join 契约。"

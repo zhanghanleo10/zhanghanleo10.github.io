@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "谁先修、修多久：Revalidation Scheduling、Priority Aging 与 Recovery Budget"
 description: "从 vLLM 当前 priority queue、token/KV budget 与 CUDA Graph 统计出发，推导不会挤垮在线流量、也不会饿死冷 key 的 revalidation 调度协议。"

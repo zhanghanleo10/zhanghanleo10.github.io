@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（95）：PP Paired Timing——Stage Timeline、Bubble 与 Microbatch Critical Path"
 description: "沿 vllm bench forward 的 PipelineBench、真实 PP 传输、跨 GPU 时钟校准与 timeline 聚合链，解释稳态 microbatch 延迟如何形成，以及 paired A/B 怎样保留 stage overlap 与 bubble 的因果身份。"

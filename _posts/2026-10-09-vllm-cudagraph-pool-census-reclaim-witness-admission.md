@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Graph 删了，显存就回来了吗：Pool Census、Reclaim Witness 与 Recapture Backpressure"
 description: "从 vLLM 的启动期 CUDA Graph 显存预估、shared graph pool、cuMem sleep pool 与 coarse release 出发，推导可验证的物理回收证据和 recapture 容量准入。"

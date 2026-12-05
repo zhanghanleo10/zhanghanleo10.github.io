@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "同一个终态，三种所有权：MP、Ray 与 External Launcher 的 ProcessFinal"
 description: "沿 vLLM 的 MP、Ray V2 与 external launcher 三条执行路径，拆解谁拥有进程、谁能证明终止，以及统一 ProcessFinal 应如何保留 backend-specific evidence。"

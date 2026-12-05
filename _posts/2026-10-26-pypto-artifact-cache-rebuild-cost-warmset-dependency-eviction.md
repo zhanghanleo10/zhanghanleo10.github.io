@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Cache 满了先删谁：PyPTO Artifact 的 Rebuild Cost、Warm-set 与 Dependency-aware Eviction"
 description: "从 PyPTO immutable Artifact Store 的 GENERATED/READY 生命周期出发，推导安全且经济的分层 eviction：先做 lease/fence，再按边际重建成本保护 warm set。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "同一个 Golden，三种 Backend：Deterministic Failpoint 与 Replay Oracle"
 description: "vLLM 源码课程第 40 章：把 takeover 的六个崩溃边界映射到 MP、Ray 与 external launcher，解释为什么共享状态机必须保留 owner-specific terminal evidence。"

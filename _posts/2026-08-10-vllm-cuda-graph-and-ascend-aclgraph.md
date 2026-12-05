@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM CUDA Graph 全景解析：图模式、成图条件、算子约束与 Ascend ACLGraph 差异"
 description: "从 vLLM 当前 CUDAGraphMode、BatchDescriptor、Dispatcher 与 capture/replay 源码出发，系统分析 Full/Piecewise 图的真实边界、框架与算子成图要求，并对照 vllm-ascend 的 ACLGraph、Npugraph_ex、Attention 参数更新和平台限制。"

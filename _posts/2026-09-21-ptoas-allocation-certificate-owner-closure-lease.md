@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 42：Certificate 不能随指针盲传——Owner Closure 与 Generation Lease"
 description: "沿 func.call、cast、subview、phi/select 与 pto.simt_launch 追踪 AllocationCertificate 的传播边界，解释同地址为何不等于同 owner，并推导 verifier 与 generation-scoped lease。"

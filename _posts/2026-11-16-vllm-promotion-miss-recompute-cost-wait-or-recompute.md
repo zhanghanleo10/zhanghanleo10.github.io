@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（88）：Promotion MISS 到底重算多少——Token Debt 与 Wait-or-Recompute Golden"
 description: "沿 secondary HIT、primary promotion 分配失败到 Scheduler token budget 的真实链路，量化重算 token debt，解释现有指标为何不能做成本归因，并推导可验证的 wait-or-recompute 决策。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Reset 后不能立刻全量接流：Warmup Admission、Canary Replay 与自动 Rollback"
 description: "从 vLLM 启动期 warmup/capture、workspace 地址契约与 DCP FULL graph 语义缺陷出发，推导新 CUDA Graph generation 的分阶段准入与可回滚协议。"

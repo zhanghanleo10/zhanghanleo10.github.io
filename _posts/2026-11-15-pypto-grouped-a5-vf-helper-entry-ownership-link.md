@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Grouped A5 VF helper 怎样只进入 AIV：PTOCodegenBundle、entry_helpers 与独立链接"
 description: "沿 PyPTO 与 PTOAS 的当前主干，追踪 grouped A5 VF helper 从 reg_scope 拆分、入口归属、schema-v4 manifest、VPTO lowering 到 AIV ELF 的完整生命周期。"

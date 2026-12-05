@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "两个 Reconciler 同时补同一张图怎么办：Owner Fence、Revision CAS 与 Late-witness Linearization"
 description: "从 PTO CPU_SIM 的局部互斥、trace sequence 与 A2/A3/A5 同步证据出发，推导并发 reconciliation 的单写者 fence、revision CAS 和迟到 witness 线性化规则。"

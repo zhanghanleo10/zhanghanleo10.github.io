@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "VPTO carrier 到 Bisheng：LLVM/HiVM 发射与资源报告的证据边界"
 description: "沿一个 vreg/mask kernel 追踪 VPTO type、LLVM vector、HiVM intrinsic、device object 与 Bisheng Stack/VReg/MaskReg 报告，厘清什么能证明 allocation，什么仍只是风险信号。"

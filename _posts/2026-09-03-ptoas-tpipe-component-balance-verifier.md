@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 24：从 Pipe Component 到路径效应——跨核余额 Verifier 的最小证明"
 description: "审计 PTOAS 的 peer-component 推导与 block-local TFREE 检查，构造二者都无法拒绝的跨函数分支失配，并从第一性原理推导 component-level balance verifier 的最小可落地设计。"

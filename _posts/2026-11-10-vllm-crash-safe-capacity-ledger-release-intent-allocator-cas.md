@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Quarantine 关闭后怎样不双重释放：Crash-safe Capacity Ledger、Release Intent 与 Allocator CAS"
 description: "沿 vLLM KV tiering 的 deferred release 真实路径，定位崩溃窗口，并推导 release intent 与幂等 allocator CAS 的最小协议。"

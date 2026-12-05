@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Reaper 删到一半崩溃怎么办：PyPTO Private Artifact 的 Tombstone、幂等删除与 Exactly-once 对账"
 description: "沿 PyPTO private artifact、ArtifactRuntime 与 KernelContext 生命周期，推导 reaper 中途崩溃后的 tombstone、幂等删除和 retained-byte 安全对账协议。"

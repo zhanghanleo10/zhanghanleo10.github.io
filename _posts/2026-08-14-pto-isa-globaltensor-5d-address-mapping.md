@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO ISA 课程 05：GlobalTensor 五维地址如何折叠成二维 Tile"
 description: "从 base + dot(index, stride) 出发，讲透 GlobalTensor 的 5D shape/stride、ND/DN 映射、TASSIGN 子视图与 A2/A3 TLOAD 的真实搬运约束。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 41：指针知道地址，不知道边界——Function ABI 与 AllocationCertificate"
 description: "沿 PTODSL pointer-first ABI、PtrType、PTOAddressAnalysis 与 PlanMemory 追踪 allocation extent 从何而来，推导 owner、extent、alignment、generation 的最小可信契约。"

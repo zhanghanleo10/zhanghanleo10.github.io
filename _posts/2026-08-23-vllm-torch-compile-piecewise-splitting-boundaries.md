@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 14：torch.compile 的切图边界——splitting_ops、PiecewiseBackend 与 CUDAGraphWrapper"
 description: "追踪模型 forward 如何经 Dynamo、FX partition、PiecewiseBackend 与 generated execution_fn 落到 attention 外的 CUDA Graph，并解释 output mutation、shape range 和切图正确性。"

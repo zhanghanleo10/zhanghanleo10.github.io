@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 21：Fatal Dump 不是快照——执行计划、统计副作用与隐私边界"
 description: "沿 EngineCore.log_error_detail 追踪 execute_model 异常后的诊断证据，辨清 SchedulerOutput、SchedulerStats、token 脱敏与不可重放边界。"

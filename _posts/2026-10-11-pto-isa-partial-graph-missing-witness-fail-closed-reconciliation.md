@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Evidence Join 断了一条边怎么办：Partial Graph、Missing Witness 与 Fail-closed Reconciliation"
 description: "从 CPU_SIM trace、A2/A3 mode2 credit 与 A5 per-subblock semaphore 出发，推导缺失证据的分类、可重放补证与 fail-closed 资源回收协议。"

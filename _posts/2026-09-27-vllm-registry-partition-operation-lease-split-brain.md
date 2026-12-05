@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Registry 分区时谁有权 KILL：Linearizable CAS、Operation Lease 与 Split-brain Reconciliation"
 description: "vLLM 源码课程第 41 章：从 MP、Ray 与 external launcher 的真实 shutdown 路径出发，推导 registry 分区下 destructive action 的线性化授权、operation lease、backend fencing 与分区恢复收敛。"

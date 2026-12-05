@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "崩溃发生在哪一行：Takeover 的六边界 Golden"
 description: "从 vLLM 的 EngineCore process manager、MultiprocExecutor、Ray actor manager 与 external launcher 出发，建立 create/register/kill/reap/final/checkpoint 的确定性故障注入协议。"

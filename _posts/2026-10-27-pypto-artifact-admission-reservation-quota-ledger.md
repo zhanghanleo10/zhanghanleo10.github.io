@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "三进程不能共享一份空闲量：PyPTO Artifact Admission Reservation 与 Quota Ledger"
 description: "从 PyPTO 现有 per-key lock 与 immutable publication 出发，推导跨 key 容量预留、crash-safe quota ledger 和防止 build herd 的最小协议。"

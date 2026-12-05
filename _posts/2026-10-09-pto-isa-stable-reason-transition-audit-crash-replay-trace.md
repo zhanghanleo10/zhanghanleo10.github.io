@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Revision 前进了，谁改了什么：Stable Reason、Transition Audit 与 Crash-replay Trace"
 description: "从 CPU_SIM instruction trace 与 TPipe 状态机出发，区分执行轨迹和恢复审计，推导 stable reason、原子 transition audit 及 crash-replay oracle 的最小契约。"

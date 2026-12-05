@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Head Region Owner 崩溃后谁撤销旧 WRITE：Mirror Generation、Registration Revoke 与 Rebuild Census"
 description: "沿 vLLM main 的 fail-closed 边界与开放 PR #62933，推导 Head Region owner crash 后必须具备的 generation identity、物理 writer 撤销证据和 rebuild census。"

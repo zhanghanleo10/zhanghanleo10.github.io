@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（84）：Per-peer Quarantine Controller——Debt Attribution、Hysteresis 与 Deterministic Golden"
 description: "沿 P2P load timeout 到 deferred release 的真实链路，定位 peer 归因丢失点，并从安全不变量推导可验证的 per-peer 隔离、滞回控制与确定性 Golden。"

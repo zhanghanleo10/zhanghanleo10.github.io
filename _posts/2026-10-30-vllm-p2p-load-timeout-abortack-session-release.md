@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "超时不是释放证明：P2P AbortAck 与 Session-close Release"
 description: "追踪 P2P KV promotion 从 load timeout、AbortFetch、deferred_release 到 AbortAck/session close 的完整链路，解释为什么请求可立即重算，而旧目标 chunk 必须继续隔离。"

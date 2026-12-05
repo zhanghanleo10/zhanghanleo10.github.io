@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 03：ADD/ABORT 顺序、输出背压与 EngineCore 故障传播"
 description: "从最终 decode step 的取消竞态出发，解释双队列为何同时保障低延迟与顺序正确性，并追踪 reusable msgpack buffer、ZMQ 背压和 EngineDeadError 的完整生命周期。"

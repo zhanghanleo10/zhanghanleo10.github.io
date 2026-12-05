@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 01：DeepSeek-V4 滑窗 KV 如何变成 Page-Run TLOAD"
 description: "沿着 pypto-serving、pypto-lib、pypto、PTOAS、pto-isa 与 simpler，追踪一次 decode 滑窗 KV 从 block table 到设备 DMA 的完整生命周期。"

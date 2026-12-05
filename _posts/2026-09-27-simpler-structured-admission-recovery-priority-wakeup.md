@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "拒绝以后谁先走：Structured Admission Verdict、Recovery-priority Queue 与无丢失唤醒"
 description: "沿 simpler 的 WorkspaceManager 与父 run FIFO，解释为什么单一 nullptr 无法支撑安全重试，并从容量守恒与进展依赖推导 structured verdict、只允许恢复工作越过容量门，以及 revision-based 无丢失唤醒。"

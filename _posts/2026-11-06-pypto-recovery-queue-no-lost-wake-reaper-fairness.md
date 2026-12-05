@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Journal 恢复后谁唤醒等待者：PyPTO Recovery Queue、No-lost-wake 与 Reaper Fairness"
 description: "从 PyPTO 当前的 Future coalescing、persistent flock 与 immutable publication 出发，推导 recovery work 的 durable revision、无丢失唤醒和 prerequisite-aware reaper fairness。"

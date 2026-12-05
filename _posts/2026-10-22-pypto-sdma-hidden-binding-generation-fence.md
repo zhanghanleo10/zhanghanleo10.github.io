@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Kernel 定义可复用，Lease 不能复用：SDMA Hidden Binding 与 Generation Fence"
 description: "沿 PyPTO Artifact、ChipWorker、simpler DeviceRunner 与 GlobalContext，解释同一 prefetch kernel 多次 dispatch 时 hidden workspace 的真实绑定范围，以及 graph replay 为什么不能凭地址复用旧 lease。"

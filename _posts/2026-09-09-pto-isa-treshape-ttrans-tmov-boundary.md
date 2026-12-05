@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 30：换形不等于搬家——TRESHAPE、TTRANS 与 TMOV 的三重边界"
 description: "从当前 pto-isa 的 alias、transpose 与 layout conversion 实现出发，用逻辑坐标、物理字节和 storage ownership 三个问题区分 TRESHAPE、TTRANS 与 TMOV。"

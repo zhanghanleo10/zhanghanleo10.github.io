@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "一个 enable_sdma 布尔值够不够：Capability Schema、Artifact Fingerprint 与 Provider Matrix"
 description: "从 PyPTO Artifact 到 simpler Provider，拆解 SDMA 资源需求、缓存指纹与跨平台兼容判定的正确边界。"

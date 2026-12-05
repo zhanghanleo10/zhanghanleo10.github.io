@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 13：四阶段 FlashAttention Pipeline——Preload、跨核 FIFO 与 Exp Ring"
 description: "沿 pto-isa 的 Python DSL FlashAttention 实现，拆解 QK→P→PV→GU 的 prologue、steady state 与 epilogue，解释 preload、三条 GM FIFO、exp ring 和 UB 预算为何必须共同设计。"

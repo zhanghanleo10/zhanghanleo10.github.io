@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 33：先拒绝还是先补零——A5 Fractal-tail 的四层验证协议"
 description: "把 A5 ND→NZ/ZN 到 TMATMUL 的 tail 契约落成 compile-time、runtime fail-closed、raw-bit poison 与 consumer E2E 四层测试，避免 destination 清零掩盖缺写。"

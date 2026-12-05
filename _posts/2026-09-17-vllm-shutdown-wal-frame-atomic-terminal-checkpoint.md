@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 34：write() 返回还不算数——WAL Frame 与 Atomic Terminal Checkpoint"
 description: "沿当前 shutdown 调用链划清 write、fsync、CRC 恢复与原子 terminal checkpoint 的证据边界，并给出 crash-at-every-write 验证矩阵。"

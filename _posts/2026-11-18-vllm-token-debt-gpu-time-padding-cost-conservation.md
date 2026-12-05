@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（90）：Token Debt 不能直接乘毫秒——共享 Batch 的 Padding 与 GPU Time 守恒"
 description: "沿 SchedulerOutput、BatchExecutionDescriptor、InputBatch 与 StepTimingCollector，拆开逻辑 token、padding token 和 batch GPU time，给出不冒充因果估计的归因守恒协议。"

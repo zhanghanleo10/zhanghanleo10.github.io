@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "多个 Runtime 共享一棵 Private Artifact：Lease Refcount、Owner Epoch 与 Crash-safe Reaper"
 description: "沿 PyPTO 的 BuildFlight、ArtifactRuntime 与 KernelRegistration，推导共享 private tree 的安全回收协议。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "KILL 之后谁收尸：join/reap、PID reuse 与 Process Tree Final"
 description: "沿 vLLM 的 EngineCore、MultiprocExecutor 与 DP Supervisor 退出链，区分发信号、观察退出、回收直接子进程和收敛整棵进程树四种证据，并推导 zombie-free terminal contract。"

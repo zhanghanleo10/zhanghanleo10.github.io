@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 25：等到的是哪一份数据——CPU_SIM TPipe 的 FIFO 状态机"
 description: "从 SharedState 的 slot、cursor、occupied、direction 与 payload storage 出发，逐步演算 matched flow、missing pop 和跨环连续传输，并解释 CPU_SIM 能证明什么、不能替代什么。"

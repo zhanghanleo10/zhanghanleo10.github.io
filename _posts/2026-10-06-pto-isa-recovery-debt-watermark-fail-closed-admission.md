@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Compaction 追不上怎么办：Recovery Debt、向量水位与 Fail-closed Admission"
 description: "从 CPU_SIM TPipe 的具体槽位释放与条件变量唤醒出发，推导 WAL、quarantine backing 与 backend evidence 三类不可互换的恢复债务，以及保护恢复进展的 fail-closed 准入协议。"

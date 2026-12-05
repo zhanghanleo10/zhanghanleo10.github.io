@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Unknown Transfer 什么时候能离开 Quarantine：Backend Reset Certificate、Registration Revoke 与 Capacity Release"
 description: "沿 vLLM main 的 reset fence 与 NIXL registration generation，推导可关闭 unknown-transfer quarantine 的最小证据，以及安全、幂等的容量释放协议。"

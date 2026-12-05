@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 18：Phi Family 互斥复用——为什么 Loop Back-edge 必须否决"
 description: "沿 PTOAS modern PlanMemory 的 root/alias 分析，解释 scf.if 对向分支为何可共址、arith.select 如何形成 alias closure，以及 scf.for/scf.while 的 back-edge 为什么必须让 branch-exclusive 豁免 fail closed。"

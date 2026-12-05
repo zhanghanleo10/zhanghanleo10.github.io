@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "放流不是分配：Admission Token、Census Revision 与 TOCTOU-free Capacity Reservation"
 description: "从 PTO workspace 的真实分配、completion record 与销毁语义出发，推导 backpressure 放流后无 TOCTOU 的容量预留事务。"

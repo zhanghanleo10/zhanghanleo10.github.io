@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "一个方向不能释放另一个方向：DIR_BOTH 的 Per-direction FIFO 与 Pop Ownership"
 description: "以 pto-isa 当前 CPU_SIM TPipe 为对象，解释 DIR_BOTH 为什么必须拆成两套有界 ring，commit_seq 如何在延迟释放后维持 FIFO，以及无类型 TFREE 如何用 outstanding-pop queue 找回方向与 slot 所有权。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 26：卡住以后还剩什么——CPU_SIM TPipe 的 Bounded Wait 与 FIFO Census"
 date: 2026-09-05 09:15:00 +0800

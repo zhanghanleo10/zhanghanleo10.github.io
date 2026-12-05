@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程（114）：NPU Load Receipt——从 ChipCallable 到多 Rank 设备准入"
 description: "沿 pypto ArtifactRuntime 到 simpler Worker.register、设备 staging 与 AICPU prewarm，界定当前 load admission 能证明什么，并从不变量推导可审计的多 Rank NPU Load Receipt。"

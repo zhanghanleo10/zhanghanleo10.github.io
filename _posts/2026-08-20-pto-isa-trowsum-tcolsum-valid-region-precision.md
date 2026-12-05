@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 11：从 [R,C] 到 [R,1]——TROWSUM、TCOLSUM 与 Reduce 契约"
 description: "从 TROWSUM/TCOLSUM 的真实 A2/A3、A5 实现出发，解释归约方向、valid region、scratch Tile、binary/sequential 累加顺序，以及为什么输出 capacity 的未定义区必须由调用方处理。"

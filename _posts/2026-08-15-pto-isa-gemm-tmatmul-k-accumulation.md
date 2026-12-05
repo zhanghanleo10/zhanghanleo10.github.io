@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO ISA 课程 06：从 GM 到 Cube——真实 GEMM 的 TMATMUL 与 K 分块累加"
 description: "沿 gemm_basic_custom 追踪 ND/DN GlobalTensor、L1 Mat Tile、L0 Left/Right、fp32 Acc 与 TMATMUL/TMATMUL_ACC 的完整生命周期。"

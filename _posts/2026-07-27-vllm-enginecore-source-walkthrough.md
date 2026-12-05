@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM V1 EngineCore 源码走读：从初始化到推理主循环"
 description: "基于 vLLM releases/v0.22.1，逐函数解析 EngineCore 的初始化、KV Cache 建立、请求接入、普通与流水线 step、Abort、缓存控制、暂停与休眠、LoRA/RPC 以及 Elastic EP 扩展点。"

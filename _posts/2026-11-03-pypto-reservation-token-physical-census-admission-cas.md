@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "最后一份容量会不会被双花：PyPTO Reservation Token、Physical Census Revision 与 Admission CAS"
 description: "沿 PyPTO ArtifactStore 的真实并发构建链，解释不同 key 如何双花最后一份磁盘容量，并推导 revisioned reservation token、资源向量 census 与 crash-safe admission CAS。"

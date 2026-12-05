@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 16：单槽输出合并——慢消费者为何仍会放大内存"
 description: "追踪 EngineCoreOutputs 经 AsyncMPClient、output_handler、RequestOutputCollector 到 SSE 的完整返回链，解释 DELTA/CUMULATIVE 合并、不完全背压、错误覆盖与慢消费者内存边界。"

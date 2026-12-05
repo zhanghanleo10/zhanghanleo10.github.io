@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（94）：Paired Replay 测量事务——AB/BA、Warmup 与 Timing 隔离"
 description: "沿 vllm bench forward 的 exact-batch、state restore、in-graph Event 与 rank-max 计时链，定义一个不会让 Golden 验证污染性能数字的 paired replay 测量事务。"

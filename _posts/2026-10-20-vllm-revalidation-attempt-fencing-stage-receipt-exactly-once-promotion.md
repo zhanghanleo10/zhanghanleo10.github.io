@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "迟到回执不能复活旧 Attempt：Stage Receipt、Generation Fence 与 Exactly-once Promotion"
 description: "从 vLLM async scheduling 的 stale-output 机制出发，推导可重试 revalidation 中 stage receipt 的身份、聚合与 exactly-once promotion 约束。"

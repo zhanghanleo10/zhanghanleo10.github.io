@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Tombstone 一直删不掉怎么办：PyPTO Quarantine Backoff、Dead-letter Garbage 与容量准入"
 description: "沿 PyPTO private artifact 的真实保留链，推导 tombstone 长期删除失败时的隔离重试、dead-letter 可见性与 fail-closed 容量准入协议。"

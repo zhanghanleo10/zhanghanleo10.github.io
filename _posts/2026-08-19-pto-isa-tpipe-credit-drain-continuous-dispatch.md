@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 10：TPipe Credit 账本——Ring Wrap-around、析构 Drain 与连续 Dispatch"
 description: "沿 A2/A3 TPipe 的真实修复追踪 TPUSH/TPOP：为什么 8-slot FIFO 的 40 次传输只应 drain 2 个 pending credits，以及错误账本如何跨 dispatch 造成 scheduler stall。"

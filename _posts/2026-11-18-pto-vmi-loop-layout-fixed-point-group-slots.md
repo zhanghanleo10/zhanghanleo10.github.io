@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Reg/Mask carry 如何穿过 VMI：循环 layout fixed point 与 group-slot 物理化"
 description: "从 PyPTO 的 scf.for Reg/Mask SSA carry，追到 PTOAS 的控制流 layout 等价类、group_slots 选择与 1:N VPTO carrier 展开。"

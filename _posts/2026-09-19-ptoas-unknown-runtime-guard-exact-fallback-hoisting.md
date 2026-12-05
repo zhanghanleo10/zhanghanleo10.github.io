@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 40：Unknown 之后不能只放行——Runtime Guard 与 Exact Fallback"
 description: "从 PTOAS 最新 PtrType stateful load 修复出发，区分对齐 fallback 与安全 fallback，推导 runtime guard、exact fallback、loop guard hoisting 的合法性和成本模型。"

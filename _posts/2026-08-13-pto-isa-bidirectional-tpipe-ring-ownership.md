@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO ISA 课程 04：双向 TPipe 的 Ring Ownership——为什么两个方向必须占两段 GM"
 description: "从一次 A2/A3 静默数据破坏出发，讲透 DIR_BOTH 下 TPUSH/TPOP、slot、credit、FlagID、V2C 偏移，以及 pypto 必须同步扩容的跨仓契约。"

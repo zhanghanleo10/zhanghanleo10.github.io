@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Grouped A5 VF hardware loop：跨迭代寄存器状态与 UB membar"
 description: "从 PyPTO hardware_loop 的 Reg/Mask iter_args、动态 TileView origin，一直追到 PTOAS 对跨迭代 UB RAW/WAR/WAW 的证明与 loop-latch membar。"

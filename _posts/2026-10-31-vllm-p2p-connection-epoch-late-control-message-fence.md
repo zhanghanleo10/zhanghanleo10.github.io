@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "ROUND_SEQ 不是连接代数：P2P 重连的 Late Control Message Fence"
 description: "沿 P2P 控制消息、ZMQ peer identity 与 session 重建路径，解释 ROUND_SEQ 能隔离同连接多轮 fetch，却不能证明迟到消息属于当前连接；并推导 connection epoch 的最小安全协议。"

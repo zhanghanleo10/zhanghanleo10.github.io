@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM V1 EngineCore 子类源码走读：进程、DP 与 Ray Actor"
 description: "基于 vLLM releases/v0.22.1，逐函数解析 EngineCoreProc、DPEngineCoreProc、EngineCoreActorMixin、EngineCoreActor 与 DPMoEEngineCoreActor，梳理 ZMQ 线程模型、busy loop、DP wave、dummy batch、优雅关闭、Elastic EP 和 Ray 部署。"

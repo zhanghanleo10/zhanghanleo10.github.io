@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 34：读可放行，写必须精确——VMI→VPTO 的安全边界"
 description: "从 VMI logical footprint 到 VPTO physical chunk，拆解 load-safety 三档策略、store 精确写集合，以及为什么这些证明不能替代 dynamic valid 与 fill ownership。"

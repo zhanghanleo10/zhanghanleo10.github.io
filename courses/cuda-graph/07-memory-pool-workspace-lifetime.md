@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "CUDA Graph 源码课程 07：Allocator、Graph Pool、Workspace 与 Output Lifetime"
 description: "区分原生 allocation、stream-ordered allocator、Graph memory node、PyTorch 私有池，以及 workspace/output 的持有关系。"

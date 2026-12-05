@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（103）：PP Device Generation Fence——超时后如何隔离旧结果与设备写入"
 description: "沿 vLLM fault-tolerance retry 路径追踪 Engine 停步、KV 污染清理、Worker 端 device synchronize 与恢复投票，解释现有 device quiescence 边界，并推导 late reply 需要的 generation identity。"

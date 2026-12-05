@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 12：多 Tile Online Softmax——Running Max、Running Sum 与输出重标定"
 description: "沿真实 FlashAttention kernel 追踪 TROWMAX、TMAX、TEXP、TROWSUM 与 GU 更新，解释跨 Tile softmax 如何在不物化整张注意力矩阵时保持数值稳定。"

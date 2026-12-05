@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Receipt Log 如何压缩：Snapshot Cut、Rank Frontier 与 Crash-safe Segment Compaction"
 description: "从 PyPTO 的进程内终态持有和 simpler 的 session/worker/sequence 边界出发，推导多 rank receipt log 的向量截断、快照提交与崩溃安全段回收协议。"

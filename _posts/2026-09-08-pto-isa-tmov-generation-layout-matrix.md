@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 29：同名 Tile，不同代际——TMOV 的 ND/NZ/ZN 合法矩阵"
 description: "从 A2/A3 与 A5 的真实 TMOV 实现、Tile alias 和 NPU 测试出发，建立 source/destination location、layout 与物理重排的代际合法矩阵。"

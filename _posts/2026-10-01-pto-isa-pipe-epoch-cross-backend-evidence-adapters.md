@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "一份 Epoch，三种证据：A2/A3 Pending Credit、A5 Local FIFO 与 CPU_SIM Replay Adapter"
 description: "把 PipeEpoch 的统一安全判定分别映射到 A2/A3 pending credit、A5 local FIFO 和 CPU_SIM concrete-slot 状态，解释为何统一 verdict 不能抹平 backend 证据差异。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "CURRENT 已切换但 unlink 崩溃怎么办：Delete Intent、Physical Census 与幂等 Reconcile"
 description: "从 PyPTO immutable Artifact Store 的发布边界与路径生命周期出发，推导 receipt generation 在 CURRENT 切换后的 crash-safe 物理删除协议。"

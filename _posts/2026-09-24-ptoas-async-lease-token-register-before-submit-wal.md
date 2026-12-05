@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 45：先记账，再提交——AsyncLeaseToken 与 Recoverable WAL"
 description: "沿 PTOAS 的 AsyncSession、TPUT/TGET_ASYNC、AsyncEvent 与 Wait/Test 链路，定义 owner-range-generation token、register-before-submit WAL 和逐边界崩溃 Golden。"

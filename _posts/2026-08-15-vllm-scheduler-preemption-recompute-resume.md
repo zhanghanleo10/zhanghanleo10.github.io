@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 06：KV 不够时谁让路——Running Request 的 Preemption 与重算闭环"
 date: 2026-08-15 09:00:00 +0800

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Checkpoint 也会过期：Schema Migration、Hash Chain 与 Last-known-good Recovery Point"
 description: "从 vLLM SnapshotManifest 的严格 schema 与原子发布边界出发，推导可迁移、可验链、可回退的控制面 checkpoint 恢复协议。"

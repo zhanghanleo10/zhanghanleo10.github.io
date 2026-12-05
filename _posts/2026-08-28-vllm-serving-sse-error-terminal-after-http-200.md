@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 18：HTTP 200 之后的错误终态——SSE Error、[DONE] 与重试边界"
 description: "从 /v1/completions 追踪已开始的 streaming response 如何把引擎错误收敛为流内 error、[DONE]、abort 与可观测指标。"

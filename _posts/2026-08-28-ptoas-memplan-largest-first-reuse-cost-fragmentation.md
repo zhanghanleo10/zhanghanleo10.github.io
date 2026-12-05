@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 19：安全可复用之后——Largest-First、Reuse Cost 与容量压力"
 description: "深入 PTOAS modern PlanMemory：largest-first 只决定处理顺序，hard gates 过滤合法候选，reuse cost、fresh group、alignment 与 capacity 再共同决定物理地址。"

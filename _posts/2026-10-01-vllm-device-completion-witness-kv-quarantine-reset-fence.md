@@ -1,4 +1,5 @@
 ---
+published: false
 layout: article
 title: "KILL 了，GPU 就停了吗：Device Completion Witness、KV/Activation Quarantine 与 Reset Fence"
 description: "从 AsyncGPUModelRunnerOutput 的 CUDA event、Scheduler deferred free 与 Worker shutdown 出发，区分进程终止、设备完成和显存可复用，并推导 KILL 后的 completion witness、quarantine 与 reset fence。"

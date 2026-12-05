@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Manifest 是提交点，删除不是提交点：Snapshot Tombstone 与 Crash-safe Reclamation"
 description: "从 vLLM initialized snapshot 的原子 manifest 发布出发，推导 receipt/snapshot GC 在任意崩溃点都可安全重试的最小协议。"

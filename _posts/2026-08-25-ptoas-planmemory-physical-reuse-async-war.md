@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 16：PlanMemory 物理复用的第二生命周期——跨 Root Async WAR"
 description: "用真实 16×128×f32 回归例追踪 PTOAS 如何按 SSA 生命周期复用 UB，再由 InsertSync 按物理区间补上 TSTORE 的 MTE3→V WAR；拆开逻辑死亡、设备完成与物理地址可复用三个时刻。"

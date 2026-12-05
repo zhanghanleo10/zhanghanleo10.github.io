@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 04：Scheduler Admission——Request 如何进入 waiting 队列"
 description: "沿 EngineCore.add_request、Request.from_engine_core_request 和 Scheduler.add_request 追踪请求建档、排队、阻塞状态与资源所有权，并解释为什么 admission 不等于 KV Cache 容量预留。"

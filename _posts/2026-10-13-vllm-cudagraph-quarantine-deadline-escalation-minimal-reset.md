@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Quarantine 不能无限长：Deadline、Escalation 与最小故障域 Reset"
 description: "从 vLLM 当前的 eager fallback、graph entry 清理、cuMem tag discard 和 EngineCore teardown 出发，推导不把超时误当回收证明的分级恢复协议。"

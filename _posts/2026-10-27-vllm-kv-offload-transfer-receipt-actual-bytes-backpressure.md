@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "数据幂等了，计账为什么还会错：KV Offload 的 Actual Bytes 与 Backpressure Reconciliation"
 description: "从 FS tier 的 store job、JobResult.transfer_bytes 与 EMA backpressure 追踪逻辑完成、物理写入和控制反馈为何必须分账，并审视开放 PR #63524 的修复边界。"

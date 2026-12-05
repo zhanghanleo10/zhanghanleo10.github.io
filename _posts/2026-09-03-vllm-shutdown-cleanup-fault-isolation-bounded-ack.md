@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 24：Cleanup 抛错之后——Shutdown 故障隔离与有界回执"
 description: "沿 AsyncLLM、EngineCore、Scheduler、Executor、Worker 与 KV offload 追踪 shutdown 异常如何截断后续释放，推导 dependency-aware best-effort cleanup 与 bounded acknowledgement。"

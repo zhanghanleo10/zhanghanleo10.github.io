@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Frontier 卡住怎么办：PyPTO Stale Reader Diagnosis、Claim Terminal Certificate 与 Bounded Quarantine"
 description: "沿 PyPTO Artifact Store 的真实入口、路径所有权与并发测试，推导旧 generation 的失联 reader/claim 如何诊断、何时能签发 terminal certificate，以及证据不足时怎样用有容量上限的 quarantine 保持 fail-closed。"

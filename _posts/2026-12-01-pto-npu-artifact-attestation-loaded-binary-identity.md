@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程（113）：NPU Artifact Attestation——Toolchain Identity 如何钉住 Loaded Binary"
 description: "沿 pypto 的 ToolchainIdentity、ArtifactKey、BINARY_READY 与 load_prebuilt，追踪编译输入如何收敛为可验证设备字节，并指出 pypto-lib runtime_dir 重放尚未写入性能证据的 identity 缺口。"

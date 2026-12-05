@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（102）：PP Deadline Propagation，如何跨层传递剩余预算"
 description: "从 MultiprocExecutor 的 monotonic deadline 出发，追踪预算在哪里生效、在哪里重置，以及如何给故障证据和清理留出时间。"

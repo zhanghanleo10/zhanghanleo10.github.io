@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（93）：Paired Replay Golden——Token、Logprob 与 KV/State Digest"
 description: "沿 Trace Replay 的真实输出链与 KV cache 写入语义，定义 paired replay 的分层等价 oracle：何时要求 token/logprob 严格相等，如何对逻辑 live state 做 canonical digest，以及 mismatch 为何必须 fail closed。"

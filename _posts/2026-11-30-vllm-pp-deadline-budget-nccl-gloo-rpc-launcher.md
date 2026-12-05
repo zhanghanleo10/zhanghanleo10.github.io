@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（101）：PP Deadline Budget——NCCL、Gloo、RPC 与 Launcher 如何排序"
 description: "从当前 main 的 ParallelConfig、ProcessGroup、MultiprocExecutor 与 FT Sentinel 出发，建立跨节点 PP 故障链的分层超时所有权与预算不变量。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "一条 Trace 怎样跨 Backend 串起来：Correlation ID、Causal Link 与 A2/A3/A5 Evidence Join"
 description: "从 CPU_SIM worker-local trace、A2/A3 mode2 broadcast/reduce 与 A5 per-subblock semaphore 出发，推导不依赖全局时钟的跨 backend 因果证据连接协议。"

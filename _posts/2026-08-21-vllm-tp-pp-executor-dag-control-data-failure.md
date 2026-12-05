@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 12：TP × PP Executor DAG——控制面广播、Stage 链与故障传播"
 description: "追踪 SchedulerOutput 如何扇出到 TP×PP workers、IntermediateTensors 如何沿 pipeline 传递、唯一 output rank 如何收敛返回，以及部分 rank 失败为何难以局部恢复。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "跨节点 Worker 直写 Head Region：Region Mirror 的 Job Fence、Timeout 与 Generation Ownership"
 description: "从 vLLM main 的 fail-closed 拒绝路径出发，解剖开放 PR #62933 如何用 NIXL 将远端 GPU KV 写入 Head CPU Region，并验证 job quorum、unknown-completion fail-stop 与 generation ownership 的边界。"

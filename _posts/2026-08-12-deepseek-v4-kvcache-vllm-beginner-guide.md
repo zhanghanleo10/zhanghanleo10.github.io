@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "从零看懂 vLLM 中的 DeepSeek V4 KVCache：SWA、C4/C128 与 Packed Slab"
 description: "面向入门读者，从传统 KVCache 出发，图解 DeepSeek V4 的 SWA、C4/C128 压缩、Compressor State、Indexer、物理 page、Packed Slab 与 Prefix Cache 生命周期。"

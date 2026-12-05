@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（92）：Paired Replay Fixture——冻结 Token Path 与 Exact Batch"
 description: "沿 Trace Replay 与 vllm bench forward 两条现有链路，拆解 paired replay 必须冻结的 token、co-batch、KV context、rank 与 graph policy，并给出最小 fail-closed 契约。"

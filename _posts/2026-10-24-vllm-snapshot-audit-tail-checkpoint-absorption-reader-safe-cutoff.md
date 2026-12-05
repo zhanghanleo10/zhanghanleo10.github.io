@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Audit Tail 不能无限增长：Checkpoint Absorption、Tombstone Compaction 与 Reader-safe Cutoff"
 description: "从 vLLM initialized snapshot 的 immutable manifest 出发，推导审计尾如何被 checkpoint 吸收，以及何时才能对旧 reader 安全地删除历史 segment。"

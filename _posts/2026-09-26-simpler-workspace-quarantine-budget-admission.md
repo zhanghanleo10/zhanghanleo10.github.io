@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Quarantine 不是免费等待：WorkspaceManager 的整块隔离与预算准入"
 description: "沿 simpler 的 workspace_budget_bytes 下钻 WorkspaceManager：解释 current backing、run reference、obsolete generation 如何决定整块 quarantine、增长回收与 admission refusal，并说明为什么当前实现没有使用 subrange interval tree。"

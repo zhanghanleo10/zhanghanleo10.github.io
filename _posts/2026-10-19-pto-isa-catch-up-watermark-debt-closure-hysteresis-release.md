@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Backpressure 何时能解除：Catch-up Watermark、Debt Closure 与 Hysteresis Release"
 description: "从 PTO completion record、workspace ownership 与 crash-safe compaction 出发，推导 recovery-only 之后可证明、无抖动的 admission 恢复协议。"

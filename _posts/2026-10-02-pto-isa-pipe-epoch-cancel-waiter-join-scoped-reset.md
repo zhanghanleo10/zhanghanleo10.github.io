@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Epoch 什么时候能交棒：Cooperative Cancel、Waiter Census、Bounded Join 与 Scoped Reset"
 description: "从 CPU_SIM condition_variable 与 reset_for_cpu_sim 的真实实现出发，推导旧 PipeEpoch 如何取消、清点 waiter、有限等待并在证据不足时执行 scoped reset 或隔离。"

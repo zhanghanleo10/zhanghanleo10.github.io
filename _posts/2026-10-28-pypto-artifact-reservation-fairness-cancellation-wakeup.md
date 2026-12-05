@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "谁先拿到下一份容量：PyPTO Artifact Reservation 的公平、取消与无饥饿唤醒"
 description: "从 _BuildFlights、per-key flock 与 immutable publish 出发，推导共享 Artifact quota 下的 ticket queue、bounded bypass、cancellation fence 与 revision-based wakeup。"

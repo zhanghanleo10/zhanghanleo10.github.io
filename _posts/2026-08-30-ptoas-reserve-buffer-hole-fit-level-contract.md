@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 20：ReserveBuffer Hole-Fit——区间合并、Level 所有权与占用登记盲区"
 description: "从 PTODSL reserve_buffer 追到 modern PlanMemory、ResolveReservedBuffers 与语义 no-alias verifier，解释 aligned first-fit、Level 1/2/3 地址所有权，并用反例定位内部空洞路径的潜在重叠风险。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 10：一次 GPU Sampling 事务——从 Logits 处理到 Gumbel-max 与 Logprobs"
 date: 2026-08-19 09:00:00 +0800

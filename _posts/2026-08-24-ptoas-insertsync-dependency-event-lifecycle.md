@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 15：InsertSync 同步对象生命周期——从内存依赖到 Event ID 与 Codegen"
 description: "追踪 PTOAS 如何把 Tile/view 的 BaseMemInfo 转成 RAW、WAR、WAW，再生成同 pipe barrier、跨 pipe set/wait，分配有限 event ID 并落回 PTO IR；同时解释控制流、多缓冲和 fail-safe 降级。"

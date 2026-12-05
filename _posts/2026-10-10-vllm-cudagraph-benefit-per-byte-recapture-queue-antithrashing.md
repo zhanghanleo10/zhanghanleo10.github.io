@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Pool 有空间也不能全抓：Benefit-per-byte、Recapture Queue 与 Anti-thrashing"
 description: "从 vLLM 静态 CUDA Graph capture-size 集合、largest-first capture 与 eager fallback 出发，推导按边际收益/边际显存排序的 recapture queue，以及避免反复捕获和回收的 hysteresis 契约。"

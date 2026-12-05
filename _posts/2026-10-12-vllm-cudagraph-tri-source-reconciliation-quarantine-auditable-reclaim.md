@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "账、Handle 和 Pool 对不上时信谁：Tri-source Reconciliation、Quarantine 与 Auditable Reclaim"
 description: "从 vLLM 当前的 dispatcher key、worker-local CUDA Graph handle 与 cuMem pool 账本出发，推导故障后分离 replay 判定和容量判定的三源对账协议。"

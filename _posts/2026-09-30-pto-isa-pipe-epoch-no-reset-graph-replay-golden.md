@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "同一个 FlagID 再次出现：PipeEpoch、No-reset Early-exit 与 Graph Replay Golden"
 description: "从 pto-isa 当前 CPU_SIM TPipe 的 shared-state key、一次性初始化和原地 reset 出发，推导为何 quiescence 必须先于代际切换，并给出 same-key/no-reset early-exit 与 graph replay 的最小 Golden。"

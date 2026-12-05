@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "CUDA Graph 源码课程 01：Stream 是有序提交序列，不是并行开关"
 description: "区分 Host 返回、工作入队与 GPU 完成，建立同流 FIFO、跨流无序和真实性能计时的最小心智模型。"

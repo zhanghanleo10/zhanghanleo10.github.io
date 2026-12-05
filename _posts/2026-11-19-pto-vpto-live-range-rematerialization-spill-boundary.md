@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "VPTO carrier 如何活到后端：live range、rematerialization 与 spill 证据边界"
 description: "从 VPTO SSA 的 live-in、last use 与 pressure set，追到有界重物化、事务回滚和 Bisheng 物理寄存器分配边界。"

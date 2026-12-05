@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Recapture 只成功一半怎么办：Per-key Manifest、TP Group Commit 与 Eager Fallback"
 description: "从 CudaGraphManager 的整批发布语义出发，追踪部分捕获失败、跨 rank 提交与 eager 回退的真实边界，并推导可恢复的 per-key manifest。"

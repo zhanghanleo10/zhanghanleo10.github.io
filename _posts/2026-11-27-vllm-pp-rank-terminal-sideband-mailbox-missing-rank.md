@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（99）：PP RankTerminal Sideband——Mailbox 与 Missing-rank Synthesis"
 description: "从 forward benchmark 的 CPU collective 汇合边界出发，结合 MultiprocExecutor 的 MessageQueue、process sentinel 与 death pipe，推导不依赖故障 collective 的 RankTerminal mailbox 和 missing-rank 合成规则。"

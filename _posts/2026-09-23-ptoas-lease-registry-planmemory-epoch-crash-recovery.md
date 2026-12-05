@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 44：同一个地址，谁能宣布重用——Lease Registry、PlanMemory Epoch 与 Crash Recovery"
 description: "连接 PTOAS 的静态 PlanMemory 复用与 pypto 的运行时 allocation ownership，推导 Lease Registry 的正确所有者、reuse epoch、quarantine 与崩溃恢复协议。"

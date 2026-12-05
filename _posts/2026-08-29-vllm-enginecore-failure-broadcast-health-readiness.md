@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 19：EngineCore 失效广播——从三路请求到 /health 503"
 description: "追踪 EngineCore fatal failure 如何经 MPClient、output_handler 和 collector 广播到全部请求，并厘清 /health、watchdog、readiness/liveness 与 keep-alive 的 fail-stop 语义。"

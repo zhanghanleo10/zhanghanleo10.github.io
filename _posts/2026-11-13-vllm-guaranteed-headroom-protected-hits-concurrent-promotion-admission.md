@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（85）：Guaranteed Headroom——Protected HITs 与 Concurrent Promotion Admission"
 description: "沿同一调度步内的 primary HIT 与 secondary promotion 竞态，推导 protected/evictable 集合下可证明的容量余量和原子 admission。"

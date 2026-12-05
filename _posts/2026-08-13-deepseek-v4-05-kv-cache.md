@@ -321,7 +321,6 @@ KV Cache 解决“重复计算历史”，但没有彻底解决“历史太长�
 
 ## 深挖与一手资料
 
-- [本站：DeepSeek V4 KV Cache 与 vLLM 初学者指南](/articles/deepseek-v4-kvcache-vllm-beginner-guide/)
 - [vLLM PagedAttention 论文](https://arxiv.org/abs/2309.06180)
 - [vLLM DeepSeek V4 官方文章](https://blog.vllm.ai/2026/04/24/deepseek-v4.html)
 

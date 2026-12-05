@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 23：Shutdown 最后由谁释放——Owner 链与进程退出屏障"
 description: "沿 AsyncLLM、EngineCore、Scheduler、Executor、Worker 与 ModelRunner 追踪 vLLM 的 shutdown 所有权，区分逻辑释放、设备释放和进程级兜底。"

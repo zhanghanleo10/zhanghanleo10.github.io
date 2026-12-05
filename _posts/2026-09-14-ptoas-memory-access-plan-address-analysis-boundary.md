@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 35：地址能算，不等于内存可用——MemoryAccessPlan 与 PTOAddressAnalysis 的证明边界"
 description: "审计 PTOAddressAnalysis 能证明的 root、typed offset、delta、unit 与 alignment 事实，解释为何 allocation guard、physical envelope 和 defined fill 必须由两阶段 MemoryAccessPlan 补齐。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 31：一个 Timeout 不等于一条 Deadline——跨三层的剩余预算契约"
 description: "沿 AsyncLLM/MPClient→EngineCore→MultiprocExecutor 追踪 shutdown_timeout 的真实生命周期，区分请求 drain、进程 grace 与 Worker escalation，并推导单一 remaining-budget contract 和 golden timeline。"

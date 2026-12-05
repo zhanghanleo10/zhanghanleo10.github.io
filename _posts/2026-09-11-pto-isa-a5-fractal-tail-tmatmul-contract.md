@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 32：尾块不会自己补零——A5 ND→NZ/ZN 到 TMATMUL 的契约断层"
 description: "从 A5 TMOV 的真实循环出发，区分 ND→NZ 的谓词 tail、ND→ZN 的整 fractal 合法域与 TMATMUL 的运行时 m/k/n，并设计 padding ownership 和 consumer poison E2E。"

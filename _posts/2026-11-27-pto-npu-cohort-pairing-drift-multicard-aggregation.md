@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO NPU Cohort 配对：AB/BA 去漂移与多卡聚合语义"
 description: "沿 pypto-lib 的 BenchmarkStats、raw-result.json 与 Daily CI reducer，解释 baseline/candidate 如何配对轮换、为什么温频漂移不能靠 warmup 消除，以及 fastest-rank median 与 slowest-rank critical path 分别回答什么问题。"

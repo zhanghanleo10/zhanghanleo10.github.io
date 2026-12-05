@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 22：Fatal 测试矩阵——报错不等于资源归零"
 description: "对照 ModelRunner exception、Worker death 与 multiprocess RPC timeout 三条 fatal path，分清故障检测、请求收敛、进程退出、逻辑资源释放与设备显存回落分别由哪些代码和测试证明。"

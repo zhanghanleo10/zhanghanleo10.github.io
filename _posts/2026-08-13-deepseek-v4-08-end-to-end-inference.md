@@ -422,7 +422,6 @@ Pro 配置包含 1 个 Multi-Token Prediction（MTP）辅助层，即 MTP depth 
 ## 继续深入
 
 - [系列总览：DeepSeek V4 模型结构学习路线](/articles/deepseek-v4-model-architecture-learning-series/)
-- [DeepSeek V4 KV Cache 与 vLLM 初学者指南](/articles/deepseek-v4-kvcache-vllm-beginner-guide/)
 - [vLLM 固定分析版本 `6accb779`](https://github.com/vllm-project/vllm/commit/6accb779a361c723cded3f9422b48d3fe4da0901)
 - [vLLM DeepSeek V4 MTP 实现](https://github.com/vllm-project/vllm/blob/6accb779a361c723cded3f9422b48d3fe4da0901/vllm/models/deepseek_v4/nvidia/mtp.py)
 

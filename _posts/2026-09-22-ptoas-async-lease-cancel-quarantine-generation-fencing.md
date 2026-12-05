@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 43：Completion 丢了怎么办——Async Lease、Cancel、Quarantine 与 Generation Fencing"
 description: "沿 PTOAS 的 AsyncSession、TPUT/TGET_ASYNC、AsyncEvent 与 Wait/Test 追踪真实异步搬运生命周期，解释 completion unknown 时为什么 cancel 不能授权复用，以及 quarantine 与 generation fencing 应如何闭合 owner 安全。"

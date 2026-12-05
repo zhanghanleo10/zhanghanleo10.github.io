@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 25：归零不是一个数字——Shutdown Resource Census 的五层终态"
 description: "沿 OutputProcessor、Scheduler、KV BlockPool、Connector 与 GPUModelRunner 追踪 shutdown 前后的资源余额，区分请求终态、逻辑释放、设备静默和进程退出。"

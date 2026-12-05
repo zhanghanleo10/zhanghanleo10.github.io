@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO ISA 课程 08：非整除 GEMM Tail——Compact 搬运、对齐包络与 Padding Ownership"
 description: "沿 A2/A3 TEXTRACT compact device ST 拆解非整除 GEMM：静态 capacity、运行时 valid、MTE1 对齐包络、MAD 有效维度与 padding 所有权。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "旧 Artifact 不能靠猜升级：Schema Versioning、Canonical Digest 与 Fail-closed Migration"
 description: "从 PyPTO 已有的 manifest/compiled metadata 版本演进出发，推导 ResourceRequirements 如何进入缓存身份，以及 legacy enable_sdma Artifact 何时必须重编译。"

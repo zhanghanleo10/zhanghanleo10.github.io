@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程（116）：Physical Device Binding 的下界——logical rank、private ownership 与 peer-unmap receipt"
 description: "沿 simpler 的 device_memory、canonical Buffer identity 与 Global CommDomain teardown，解释 logical child ownership 能阻止哪些错卡访问，以及为何它仍不是跨 reset/hotplug 的物理设备身份证明。"

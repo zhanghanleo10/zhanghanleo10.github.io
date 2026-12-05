@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程（112）：NPU Cohort Replay——Atomic Pair Publication、WAL 与 Crash Recovery"
 description: "沿 pypto-lib 的 results.tsv、raw-result.json 与 atomic JSON helper，拆解 pair seal 的线性化点、WAL 所有权、可重建索引及 coordinator 崩溃恢复。"

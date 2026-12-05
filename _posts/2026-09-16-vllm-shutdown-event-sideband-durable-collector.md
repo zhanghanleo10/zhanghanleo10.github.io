@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 33：证据不能堵在退出路上——ShutdownEvent Sideband 与 Durable Collector"
 description: "从当前 ENGINE_CORE_DEAD 与 Multiproc response MQ 的真实生命周期出发，推导独立 ShutdownEvent sideband、bounded mailbox、Python/Rust wire golden 与 collector crash recovery。"

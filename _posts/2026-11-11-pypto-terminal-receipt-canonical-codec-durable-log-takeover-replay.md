@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Terminal Receipt 写到哪里：Canonical Codec、Durable Log 与 Supervisor Takeover Replay"
 description: "从 PyPTO DistributedRunHandle、simpler remote COMPLETION codec 与 reply/reaper ownership 出发，推导可持久化 Terminal Receipt 的最小 schema、ACK 线性化点和 supervisor 崩溃重放协议。"

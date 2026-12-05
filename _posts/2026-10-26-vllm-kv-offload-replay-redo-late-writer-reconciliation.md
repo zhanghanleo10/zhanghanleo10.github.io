@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Replay 不是回滚：KV Offload 的 Redo Boundary、迟到 Writer 与 Side-effect Reconciliation"
 description: "从 vLLM KV Offload 的 preemption cursor reset、content-addressed 文件发布与异步完成路径，拆解安全 replay、迟到 writer 和副作用对账的正确性边界。"

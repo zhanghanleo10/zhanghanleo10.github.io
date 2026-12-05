@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Session Close 不是复用凭证：Consumer Slot Quarantine 的对称缺口"
 description: "沿 vLLM P2P promotion 的目标块生命周期，解释 deferred release 如何隔离 timeout 后的旧写入，并指出 session close 与 source-side retained WRITE 之间尚未闭合的所有权证明。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "两个 GC Owner 都认为自己接管了怎么办：Claim Lease、Generation Fence 与 Audit Checkpoint"
 description: "从 vLLM initialized snapshot 的单发布者原语出发，推导多 GC owner 接管时哪些动作必须 generation-fence，哪些幂等删除可以安全并发。"

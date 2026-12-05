@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTOAS Rematerialization × Bisheng Scheduler：从 Pressure 到 Stack/Ticks 的四象限归因"
 description: "固定 VPTO scheduler，正交切换 rematerialization 与 Bisheng machine scheduler，解释如何用严格功能门禁、配对 stack 与重复 ticks 区分中层 live-range 改写、后端调度及二者交互。"

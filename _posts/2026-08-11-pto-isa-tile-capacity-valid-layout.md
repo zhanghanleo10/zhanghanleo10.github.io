@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO ISA 课程 02：Tile 不是小矩阵——容量、有效区、布局与存储位置"
 description: "从 pto::Tile 的类型系统出发，讲透静态容量、动态 valid region、ND/NZ/ZN 布局和 Vec/Mat/Left/Right/Acc 存储位置如何共同决定指令是否合法。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 27：进程退出不是回执——ShutdownReport 的跨进程协议"
 description: "从现有 ENGINE_CORE_DEAD、EngineCoreOutputs 与进程监督链出发，推导 generation、rank-scoped partial ack 和共享 deadline 的最小 ShutdownReport wire protocol。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程（111）：NPU Cohort Seal——Manifest Join、Missing Telemetry 与 Pair-level Fail-closed"
 description: "沿 pypto-lib 的 request.pt、outputs.pt、raw-result.json 与 CI 发布链，推导 AB/BA NPU benchmark 的 canonical manifest join、缺证据处理与 pair-level seal。"

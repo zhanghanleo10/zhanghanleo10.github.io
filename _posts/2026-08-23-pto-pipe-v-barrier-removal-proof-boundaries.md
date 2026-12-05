@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 14：PIPE_V Barrier 删除的证明边界——InsertSync、Pattern Matcher 与 Fail-Closed"
 description: "从 PTOAS InsertSync 的依赖分析追到 pto-isa 对生成 C++ 的 barrier patch，解释同 pipe hazard、GU/Softmax 三种 pattern、matcher 的真实边界，以及为何通过 benchmark 不等于删除可证安全。"

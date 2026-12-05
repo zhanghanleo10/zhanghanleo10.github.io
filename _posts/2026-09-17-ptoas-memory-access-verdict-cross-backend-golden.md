@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 38：Unknown 不是失败的别名——跨 Backend 的 MemoryAccessVerdict"
 description: "从当前 VMIMemorySafeReadProof 的 bool+string 出发，定义 Proven/Disproven/Unknown、stable reason code 与 direct/fallback/reject 的跨后端 golden 契约。"

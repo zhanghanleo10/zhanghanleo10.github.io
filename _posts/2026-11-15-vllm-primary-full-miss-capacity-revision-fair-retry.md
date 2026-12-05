@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（87）：Primary Tier 满了为何直接 MISS——Capacity Revision、Lost Wakeup 与公平重试"
 description: "沿 secondary HIT 到 primary reservation 失败的真实链路，解释 vLLM 当前为何用 MISS/重算避免容量等待协议，并推导未来 waiter queue 所需的 revision、原子预订与公平重试 Golden。"

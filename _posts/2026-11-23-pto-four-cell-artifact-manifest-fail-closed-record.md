@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTOAS 四象限 Artifact Manifest：从 Stale Fixture 到 Fail-closed Result Record"
 description: "沿真实 Bisheng 调度验证脚本追踪 fixture、VPTO input、fat object、strict SIM 与 ticks 的身份断点，定义四象限实验可复现所需的 manifest、轮换顺序和失败终态。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Recovery 也会抢资源：Cleanup Queue、保护性 Reserve 与无饥饿 Drain"
 description: "从 CPU_SIM TPipe 的具体 slot 所有权出发，推导 RECOVERY_ONLY 中恢复任务的原子预占、保护性头部声明、依赖优先级继承与 owner-fenced 执行协议。"

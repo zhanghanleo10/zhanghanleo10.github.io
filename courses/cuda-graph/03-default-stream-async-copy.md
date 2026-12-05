@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "CUDA Graph 源码课程 03：默认 Stream、Async Copy 与隐式同步"
 description: "拆开 legacy default stream、non-blocking stream、pinned memory 与异步 copy，构造可验证的 H2D-compute-D2H 流水。"

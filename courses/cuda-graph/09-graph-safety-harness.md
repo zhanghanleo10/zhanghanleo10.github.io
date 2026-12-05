@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "CUDA Graph 源码课程 09：建立通用 Graph-Safety Harness"
 description: "把地址、拓扑、副作用与生命周期变成可自动证伪的断言，统一审计 CUDA、Triton、Attention 与 Beam 算子。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Ticket 扣了显存，Owner 崩了：Durable Reservation、Takeover Reconciliation 与 Leak Recovery"
 description: "从 vLLM CUDA Graph 的 worker-local capture、shared pool 与 throwaway profiling pool 出发，推导崩溃可恢复的显存 reservation ticket、fenced takeover 和逻辑/物理泄漏回收协议。"

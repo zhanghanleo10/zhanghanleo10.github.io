@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO NPU Cohort Manifest：Artifact Digest 与 Health Snapshot 的 Canonical Seal"
 description: "沿 pypto-lib 的 prepared dispatch、physical-device mapping 与 raw benchmark evidence，设计一份不污染计时、可审计且 fail-closed 的 NPU cohort manifest。"

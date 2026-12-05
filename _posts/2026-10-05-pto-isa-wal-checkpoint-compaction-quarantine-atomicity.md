@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "WAL 什么时候能删：Checkpoint Ownership、Segment Compaction 与 Quarantine Atomicity"
 description: "从 CPU_SIM TPipe 的持久 storage 与同步 reset 事实出发，推导 checkpoint 必须覆盖的恢复闭包、owner-epoch compaction fence，以及 quarantine 债务不能随 WAL segment 消失的原子边界。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程（117）：Reset-Epoch Receipt——DeviceLocation 能挡住 stale binding，却认不出换卡"
 description: "沿 simpler 的 ExecutionEnvironment、BufferLocation 与 quarantine 路径，解释进程内 native incarnation 如何拒绝旧 device pointer，以及 external reset、device remap 与 hotplug 仍缺少哪些物理证据。"

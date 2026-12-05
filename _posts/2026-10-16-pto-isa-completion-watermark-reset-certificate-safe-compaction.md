@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Tombstone 什么时候可以删除：Completion Watermark、Reset Certificate 与 Safe Compaction"
 description: "从 PTO 的 SDMA per-queue postDone 与 URMA per-jetty CQE 出发，推导 tombstone 的可删除条件、reset 证明边界和 crash-safe compaction 顺序。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTOAS 机器级证据边界：ET_REL、Symbol Anchor 与 Spill/Reload Golden"
 description: "从 arith_select_vreg 的 64xf32 carrier 出发，追踪 PTOAS device object、resource log 与公开测试，解释为什么 stack bytes 不能证明 spill，并给出可失败、可版本化的机器证据 Golden。"

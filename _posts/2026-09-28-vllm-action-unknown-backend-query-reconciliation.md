@@ -1,4 +1,5 @@
 ---
+published: false
 layout: article
 title: "KILL 可能已经发生：ACTION_UNKNOWN、Backend Query 与 Reconciliation Golden"
 description: "沿 vLLM shutdown 真实调用链分析 ACK 丢失后的恢复歧义，定义 generation-safe backend query、跨 MP/Ray/external launcher 的 reconciliation verdict 与确定性 Golden。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 17：两级 Fan-in——多 Prompt 与 n>1 如何收敛为一个 SSE 流"
 description: "追踪 CompletionRequest 的多 prompt 与 parallel sampling 如何经 ParentRequest、RequestOutputCollector、merge_async_iterators 收敛，解释来源 index、公平性、关闭、失败与资源回收边界。"

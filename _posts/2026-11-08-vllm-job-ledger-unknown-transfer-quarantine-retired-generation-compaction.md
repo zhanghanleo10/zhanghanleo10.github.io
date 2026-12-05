@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Job Ledger 不能无限增长：Unknown Transfer Quarantine、Retired Generation Watermark 与 Crash-safe Compaction"
 description: "从 vLLM main 的 reset fence 与 worker completion 聚合出发，解释为什么 unknown transfer 不能按超时删除，并推导 generation-aware ledger 的隔离、watermark 与 crash-safe compaction 协议。"

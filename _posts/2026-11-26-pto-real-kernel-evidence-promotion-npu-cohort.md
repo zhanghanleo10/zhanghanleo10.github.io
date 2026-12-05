@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 真实 Kernel 证据提升：从 SIM StatisticalSeal 到 Golden-gated NPU Cohort"
 description: "沿 pypto-lib 的 Qwen3.8-27B A8W8 out_proj，追踪 Golden 校验、NPU benchmark、raw rank samples 与 CI fail-closed gate，定义 SIM 语义证据何时可以提升为真实 NPU 性能结论。"

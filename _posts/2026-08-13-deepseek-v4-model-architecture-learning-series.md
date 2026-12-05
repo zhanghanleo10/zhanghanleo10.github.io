@@ -65,8 +65,6 @@ flowchart TD
 | 07 | [DeepSeek MoE：384 个专家如何只激活 6 个](/articles/deepseek-v4-07-moe/) | 路由分数、Top-6、共享专家、Hash 路由怎样组合？ |
 | 08 | [完整推理链：从 Prefill 到逐 token Decode](/articles/deepseek-v4-08-end-to-end-inference/) | 一个请求在 61 层里读写什么？通信和瓶颈出现在哪里？ |
 
-如果你更关心 vLLM 的物理内存管理，可以在第 05、06 章后继续看已有的 [DeepSeek V4 KV Cache 与 vLLM 初学者指南](/articles/deepseek-v4-kvcache-vllm-beginner-guide/)。
-
 ## 先固定 DeepSeek-V4-Pro 的坐标系
 
 下面这些数值会在全系列反复出现：

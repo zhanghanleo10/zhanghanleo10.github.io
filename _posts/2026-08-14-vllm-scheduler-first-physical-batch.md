@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 05：Scheduler.schedule——第一个物理 Batch 如何形成"
 description: "逐行追踪 waiting Request 如何经过 prefix cache、token/sequence 预算和 KV slot 分配，成为可交给 ModelRunner 的第一个物理 batch。"

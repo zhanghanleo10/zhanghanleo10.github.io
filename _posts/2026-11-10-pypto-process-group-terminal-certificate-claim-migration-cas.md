@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Terminal Certificate 如何跨 rank 聚合：PyPTO Process-group Terminal 与 Claim Migration CAS"
 description: "沿 PyPTO DistributedWorker 与 simpler remote L3 session runner 的真实关闭链，解释多 rank 任务为何不能用父进程退出或计数 quorum 证明终止，并推导 supervisor witness、精确 rank-set 证书和 claim migration CAS。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "simpler Runtime 解读：PTO 体系中的 Task DAG、AICPU 调度与 AIC/AIV Worker"
 description: "系统梳理 hw-native-sys/simpler 的定位与实现：从两层 Orchestrator/Scheduler、TensorMap 自动依赖、PTO2 Ring Buffer，到 Early Dispatch、sync_start、多卡层级与它和 MPK、TileRT 的关系。"

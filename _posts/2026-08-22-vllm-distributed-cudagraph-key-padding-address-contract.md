@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 13：分布式 CUDA Graph 的 Graph Key 契约——Mode 收敛、Padding 与固定地址"
 description: "追踪 GPUModelRunner 如何选择 FULL/PIECEWISE、DP ranks 如何同步 mode 与 token envelope，以及 BatchDescriptor、持久 buffer 和 CUDAGraphEntry 如何共同保证安全 replay。"

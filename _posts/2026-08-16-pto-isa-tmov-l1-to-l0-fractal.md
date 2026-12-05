@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO ISA 课程 07：TMOV 不是 memcpy——L1 Mat 到 L0A/L0B 的角色化重排"
 description: "沿 A2/A3 gemm_basic_custom 逐层拆解 TMOV：Mat→Left/Right 的编译期 contract、fractal offset、MTE1 流水、动态 valid region 与测试盲区。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "隔离块把缓存吃满时怎么办：Quarantine Capacity 与 MISS Backpressure"
 description: "沿 vLLM KV Offload 的 primary allocator 追踪 deferred-release chunk 如何占用真实容量、promotion 如何在容量不足时降级为 MISS，并给出可观测且不牺牲内存安全的 admission 设计边界。"

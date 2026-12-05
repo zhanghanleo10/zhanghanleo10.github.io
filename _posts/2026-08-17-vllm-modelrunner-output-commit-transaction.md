@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 08：ModelRunnerOutput 返回事务——Spec 回滚、Stale Output 与 KV 释放"
 date: 2026-08-17 09:00:00 +0800

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Compaction 追不上 Retire 怎么办：Checkpoint Cadence、Write Amplification 与 Backpressure"
 description: "从 PTO completion 与 workspace 生命周期出发，用恢复时间、持久化空间和写放大三组约束推导 checkpoint cadence、积压水位与 fail-closed backpressure。"

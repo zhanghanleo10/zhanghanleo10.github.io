@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Failpoint 不是日志点：PipeToken Immutable Snapshot、Replay Oracle 与 Cross-backend Golden"
 description: "从 CPU_SIM TPipe 的 allocate、payload copy、record、wait、pop、free 状态变换出发，定义 PipeToken、不可变快照和可重放恢复判定，并映射到 A2/A3 与 A5 的真实证据边界。"

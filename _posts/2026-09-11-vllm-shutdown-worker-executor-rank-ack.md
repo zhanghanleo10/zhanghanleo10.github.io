@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 29：退出不是聚合——Worker→Executor 的 Rank-scoped Shutdown Ack"
 description: "对照 UniProc、Multiproc、Ray V2 与 external launcher 的真实 shutdown 路径，从 expected worker set、device-fence evidence 和缺失 final 推导 backend-neutral terminal contract。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "CUDA Graph 源码课程 04：多流 Capture 的 fork/join"
 description: "解释辅助流怎样进入同一捕获域、为什么图结束前必须 join，以及 vLLM join_after_forward 的真实职责。"

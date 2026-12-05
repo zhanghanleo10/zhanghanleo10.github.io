@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "从零读懂 Kimi K3 的 KVCache：vLLM 如何管理 24 层 MLA 与 69 层 KDA"
 description: "面向入门读者，从传统 KVCache 出发，图解 Kimi K3 的 24 层 MLA latent cache、69 层 KDA 状态、page 对齐、四个 cache groups 与 Prefix Cache 生命周期。"

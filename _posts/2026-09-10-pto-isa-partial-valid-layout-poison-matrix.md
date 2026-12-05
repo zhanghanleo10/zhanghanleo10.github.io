@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 31：Padding 何时会变成数据——Partial-valid Layout 的 Poison Matrix"
 description: "从 logical valid set、physical read set 与 consumer-visible set 出发，证明 TRESHAPE、TTRANS、TMOV 在 partial-valid Tile 上的组合合法性，并用 padding poison 设计可证伪测试矩阵。"

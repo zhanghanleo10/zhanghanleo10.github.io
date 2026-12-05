@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO ISA 课程 03：Event 如何约束 TLOAD、TADD 与 TSTORE 的硬件流水线"
 description: "用一个 16×16 向量加法讲透 RecordEvent、Event<SrcOp,DstOp>、MTE2/V/MTE3 流水线依赖，以及 Auto 与 Manual 模式的边界。"

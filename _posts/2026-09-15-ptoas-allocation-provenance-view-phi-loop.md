@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 36：同一个地址，不一定还是同一个 Owner——view、phi 与 loop 的 Allocation Provenance"
 description: "从 PTOAddressAnalysis、memref.subview、pto.addptr 与 scf.for 出发，拆解地址算术与 allocation coverage 的证明边界，并给出 owner/extent/guard 在 view、phi、loop 中的闭合规则。"

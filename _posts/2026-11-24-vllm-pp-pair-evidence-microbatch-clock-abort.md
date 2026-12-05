@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（96）：PP PairEvidence——Microbatch、Clock Calibration 与 Abort 的证据事务"
 description: "沿 PipelineBench 的 exact batch、stage graph、PipelineClock、pipeline_timeline 与 eager comparison，解释怎样把同一 PP microbatch 的身份、校准、功能 Golden、原始事件和失败原因闭合成可拒绝的 paired evidence。"

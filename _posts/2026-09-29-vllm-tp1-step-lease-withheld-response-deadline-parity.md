@@ -1,4 +1,5 @@
 ---
+published: false
 layout: article
 title: "进程活着不等于有进展：TP=1 StepLease、Withheld-response 与 Deadline Parity"
 description: "沿 vLLM V1 的 SchedulerOutput→Executor→Worker→fatal fan-out 真实链路，定位 TP=1 alive-but-stalled 盲区，并从可证伪的进展不变量推出 supervisor-owned StepLease、绝对 deadline 与跨 Executor Golden。"

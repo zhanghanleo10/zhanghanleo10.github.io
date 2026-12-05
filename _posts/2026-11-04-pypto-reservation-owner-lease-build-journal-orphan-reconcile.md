@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Reservation Owner 崩溃后谁接管：PyPTO Build Phase Journal、Lease Fence 与 Orphan Reconcile"
 description: "沿 PyPTO ArtifactStore 的真实构建与发布链，解释 flock 自动释放为何不能回收 reservation，并推导 owner lease、阶段日志与 crash-safe orphan reconcile。"

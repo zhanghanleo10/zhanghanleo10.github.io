@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Manifest 写了一半，Owner 崩了：Recapture WAL、幂等发布与迟到 Final 对账"
 description: "从 vLLM 当前多层 CUDA Graph capture 链路出发，推导 owner 崩溃后不会误开 replay、不会重复提交、也不会接纳旧 generation final 的最小持久化协议。"

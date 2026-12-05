@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 26：清零也可能是假象——Shutdown Fault Injection 与 Completion Unknown"
 description: "从 CPU KV offload 的异常清理路径出发，区分元数据清空、设备完成与进程退出，并推导可审计的 partial census。"

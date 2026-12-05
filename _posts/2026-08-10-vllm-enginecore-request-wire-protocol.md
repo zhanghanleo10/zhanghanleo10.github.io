@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 02：EngineCoreRequest 如何跨进程进入 EngineCore"
 description: "追踪 SyncMPClient、MsgpackEncoder、ZMQ multipart、可选 Tensor IPC 与 EngineCoreProc 输入线程，解释请求控制面和大 Tensor 数据面如何分离。"

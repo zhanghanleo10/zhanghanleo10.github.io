@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Watermark 不是百分比：Partial Accounting、Cleanup Reserve 与 Hysteresis"
 description: "沿 simpler 的 WorkspaceManager 与 A5 retained scheduler-state，推导设备内存水位为什么不能拍百分比，以及如何由可观测 peak、cleanup 进展和失败持有校准 reserve、hysteresis 与 overload shedding。"

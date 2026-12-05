@@ -1,4 +1,5 @@
 ---
+published: false
 layout: article
 title: "Heartbeat 之后谁动手：Supervisor Kill Authority、Step Generation 与 Late-output Fence"
 description: "从 vLLM 已有进程所有权、Scheduler step fence 和 ModelRunnerOutput 提交链出发，推导 alive-but-stalled 后谁能终止 EngineCore，以及旧 generation 的迟到结果为何必须在 Scheduler、frontend 与 KV 复用前同时失效。"

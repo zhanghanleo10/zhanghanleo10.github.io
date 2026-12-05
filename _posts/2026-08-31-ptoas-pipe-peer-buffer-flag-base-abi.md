@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 21：Pipe 的两套地址——Peer Buffer Base 与 16 个 Flag ID"
 description: "沿 reserve/import、frontend pipe lowering、peer component 与 EmitC TPipe 模板，拆清函数内 id、跨函数 peer key、payload base 和 flag_base 四种身份。"

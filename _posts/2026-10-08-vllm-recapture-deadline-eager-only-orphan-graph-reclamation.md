@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Rank 一直不回怎么办：Recapture Deadline、Eager-only Final 与 Orphan Graph 回收"
 description: "从 vLLM 当前无界 warmup RPC、CUDA Graph 本地持有与粗粒度 release 出发，推导单 rank 卡死时 per-key eager-only 终态、迟到结果 fencing 和 orphan graph 有界回收协议。"

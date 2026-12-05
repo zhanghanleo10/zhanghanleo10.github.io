@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "地址回收后，旧 Completion 为什么不能复活：Epoch Tombstone、Reuse Fence 与 ABA 防护"
 description: "从 PTO 的 persistent SDMA postId 与可枚举 completion record 出发，区分逻辑证据 ABA 和旧设备写入 ABA，并给出 retire-before-reuse 的最小证明协议。"

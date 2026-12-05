@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "PTO 全栈课程 17：Touching 不是安全证明——Modern PlanMemory 的 A3 Target Hazard 闸门"
 description: "追踪 PTOAS modern PlanMemory 如何把同一 op 上的 input-last-use/output-first-write 视为 touching，再用 A3 load/split-TPOP target gate 拒绝危险共址；并划清 allocator hard gate、性能 cost 与 InsertSync physical WAR 的责任边界。"

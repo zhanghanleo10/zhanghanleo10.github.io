@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 07：SchedulerOutput 如何落到设备——RequestState、BlockTables 与 Slot Mapping"
 date: 2026-08-16 09:00:00 +0800

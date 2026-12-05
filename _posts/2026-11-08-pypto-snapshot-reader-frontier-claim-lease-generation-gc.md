@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Compaction 后旧 Segment 何时能删：PyPTO Reader Frontier、Claim Lease 与 Snapshot Generation GC"
 description: "从 PyPTO immutable Artifact Store 与 live-path retention 的真实边界出发，推导 snapshot cutover 后 reader/claim 双 frontier、整段回收和 stale actor fencing。"

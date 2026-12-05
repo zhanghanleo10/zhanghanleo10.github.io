@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（97）：PP Partial-rank Failure——Timeout、Topology Revision 与证据收敛"
 description: "沿 PipelineBench 的 barrier、P2P wait、PipelineClock 与两次 all_gather，解释一个 PP rank 退出后为什么不能把残余 timeline 当作测量结果，以及如何以固定拓扑、终态回执和 fail-closed reconciliation 封存证据。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Reset 返回 True 以后谁还能写？Drain Contract、Worker Fence 与 Backing Retention"
 description: "沿 reset_prefix_cache(reset_connector=True) 追踪 secondary drain、worker reset fence 与 shutdown backing retention，说明逻辑 reset 为什么不能自动证明旧 writer 已停止。"

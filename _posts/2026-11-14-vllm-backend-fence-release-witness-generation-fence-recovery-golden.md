@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码学习（86）：Backend Fence 后怎样恢复 Headroom——Release Witness、Generation Fence 与 Recovery Golden"
 description: "沿 P2P timeout、deferred release 与 primary free-list 的真实链路，定位 quarantine 容量重新进入 Guaranteed Headroom 的线性化点，并推导跨崩溃可验证的 generation fence。"

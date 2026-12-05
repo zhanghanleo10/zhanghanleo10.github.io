@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "CAS 成了，Free 失败怎么办：Idempotent Apply、Compensation Record 与 Capacity Ledger Repair"
 description: "从 PTO TFREE 的 backend-specific credit 语义出发，推导 canonical state 已提交而释放副作用失败时的幂等 apply、补偿记录与容量账本修复协议。"

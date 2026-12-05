@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "vLLM 源码课程 30：五秒之后谁说了算——Multiproc 单 Rank Native Hang"
 description: "沿 AsyncLLM→EngineCore→Multiproc Worker 关闭链，演算一个 rank 卡在 device synchronize 时 grace→SIGTERM→SIGKILL 的真实可观测边界，并推导可执行故障注入协议。"

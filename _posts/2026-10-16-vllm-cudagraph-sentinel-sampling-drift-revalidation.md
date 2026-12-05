@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Promotion 不是永久许可证：Sentinel Sampling、Drift Detection 与 Revalidation Trigger"
 description: "从 vLLM 当前 CUDA Graph dispatch、persistent output buffer 与运行期 metrics 出发，推导 promotion 后按 key 持续抽检、发现静默语义漂移并安全降级重验的协议。"

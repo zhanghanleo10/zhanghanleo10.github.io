@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Compensation 也失败怎么办：Bounded Quarantine、Orphan Action GC 与长期容量回收"
 description: "从 PTO 新增的统一 Workspace 生命周期与 completion record 出发，推导补偿失败后的有界隔离、孤儿动作回收与不误返 capacity 的长期恢复协议。"

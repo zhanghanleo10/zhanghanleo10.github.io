@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "CUDA Graph 源码课程 06：Capture 禁止项、Update、分桶与重录"
 description: "把运行时变化分成内容更新、节点参数更新、GraphExec update、新 GraphKey、重录与 eager fallback。"

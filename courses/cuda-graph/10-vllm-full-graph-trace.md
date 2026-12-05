@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "CUDA Graph 源码课程 10：只追踪一张真实 FULL Graph"
 description: "沿 vLLM v0.22.1 的 capture_model、dummy run、ForwardContext 与 CUDAGraphWrapper，追完 capture 到 replay。"

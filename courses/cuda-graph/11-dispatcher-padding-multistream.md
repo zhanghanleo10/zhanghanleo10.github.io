@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "CUDA Graph 源码课程 11：Dispatcher、BatchDescriptor、Padding 与真实多流"
 description: "拆解 vLLM v0.22.1 的配置/运行模式、BatchDescriptor、FULL→PIECEWISE→NONE 路由，以及 offloader 与 NCCL 的多流约束。"

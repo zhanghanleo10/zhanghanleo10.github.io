@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Owner 死了，权限不能继承：Takeover Epoch 与双重回收防护"
 description: "从 vLLM 的 EngineCore process manager、Ray actor manager 与 external launcher 出发，拆解 owner crash 后 takeover authority、generation fencing 与 ProcessFinal 去重边界。"

@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "CUDA Graph 源码课程 08：PyTorch CUDAGraph 最小闭环"
 description: "从 side-stream warmup、静态输入输出、capture、内容 staging 到 replay 和 golden 对比，完成可复用的 PyTorch 闭环。"

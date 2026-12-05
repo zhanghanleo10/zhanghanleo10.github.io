@@ -1,4 +1,5 @@
 ---
+published: false
 layout: post
 title: "Event 丢了，Handle 也不够：Backend Recovery Adapter、Session Reset 与 Late-write Canary"
 description: "沿 AsyncLeaseToken 的 WAL 恢复路径下钻 pto-isa 的 SDMA event/postDone 实现：区分 deferred future handle、已发布 post、可查询 completion 与可信 execution-domain reset，并设计能抓住迟到写的 canary。"
