@@ -7,7 +7,7 @@
 ## 当前阶段
 
 - 阶段 9：测试、性能与故障诊断，聚焦 fatal failure、timeout、资源回收和诊断证据链。
-- 当前主线：第 104 章审计 NIXL EP 真机 FT E2E，确认现有 Golden 直接证明 stream 跨故障继续、100 个非空 chunk、单一 length 终态与恢复后服务精度；token-ID exactly-once、真正跨轮 late reply、KV poison 与 synchronize 失败后的 quarantine release 仍未被直接观测。下一章聚焦 generation-tagged RPC reply，用可控跨轮迟到构造 `(generation, rpc_seq)` fail-closed Golden。
+- 当前主线：第 105 章沿 Engine utility `call_id`、MultiprocExecutor 无标签 response MQ、Future oldest-first 与 drain-then-raise，确认完整旧轮可在共同 deadline 内收齐时 FIFO 对齐成立；timeout 后才到达的旧 response 仍无法自证身份。下一章以可控 duplicate/conflict/missing-rank 构造 `(executor_epoch, rpc_seq, rank)` demux 与 bounded quarantine Golden。
 
 ## 已完成章节
 
@@ -118,6 +118,8 @@
 | 2026-12-02 103 | `UNHEALTHY admission fence → device synchronize → state cleanup → recovery vote` | [`24e6c762`](https://github.com/vllm-project/vllm/commit/24e6c762001615ae2f48512cdaf56869c166aab7) | [PP Device Generation Fence]({{ '/articles/vllm-pp-device-generation-fence/' | relative_url }}) |
 
 | 2026-12-04 104 | `post-DP-sync fault → dirty KV eviction → retry vote → 100-chunk stream resume` | [`c74eab17`](https://github.com/vllm-project/vllm/commit/c74eab17f1fdf681ee4e02c640779a677470b200) | [FT Retry Golden]({{ '/articles/vllm-ft-retry-golden-stream-resume-proof-boundary/' | relative_url }}) |
+| 2026-12-05 105 | `outer call_id → inner FIFO drain → timeout late reply → epoch/seq fence` | [`77b6d4ea`](https://github.com/vllm-project/vllm/commit/77b6d4ea221378f0c5e7e10ea70360bb25aaa6fc) | [Generation-tagged RPC Reply]({{ '/articles/vllm-generation-tagged-rpc-reply-late-response-fence/' | relative_url }}) |
+
 ## 既有专题（课程前置资料）
 
 - [v0.22.1 EngineCore 基类]({{ '/articles/vllm-enginecore-source-walkthrough/' | relative_url }})：旧版本逐函数专题，后续课程会基于当前 `main` 标注漂移。
@@ -2887,3 +2889,32 @@
 - 新知识债：无故障/恢复 token-ID digest 对照；真正跨轮 late reply failpoint；KV poison/canary；synchronize failure/context teardown/quarantine；PP/TP/async scheduling/CUDA Graph/多节点覆盖。
 - 七篇回顾：本章编号 104，不触发；下一次在第 105 章正常新内容后追加。
 - 下一章：**Generation-tagged RPC Reply——`(generation, rpc_seq)` 如何让 Late Reply 不能对齐到新 Future。**
+
+## 第 105 章课程账本增量
+
+- 日期：2026-12-05
+- 章节：**Generation-tagged RPC Reply——Drain-then-raise 的边界与 Late Reply Fence**
+- 源码基线：[`77b6d4ea`](https://github.com/vllm-project/vllm/commit/77b6d4ea221378f0c5e7e10ea70360bb25aaa6fc)，为研究时默认分支最新提交；相对第 104 章基线前进 [91 个提交](https://github.com/vllm-project/vllm/compare/c74eab17f1fdf681ee4e02c640779a677470b200...77b6d4ea221378f0c5e7e10ea70360bb25aaa6fc)，直接研究文件在区间内无语义变化。
+- 文章：[Generation-tagged RPC Reply——Drain-then-raise 的边界与 Late Reply Fence]({{ '/articles/vllm-generation-tagged-rpc-reply-late-response-fence/' | relative_url }})。
+- 课程位置：阶段 9“测试、性能与故障诊断”；承接第 103 章 generation fence 和第 104 章 stream resume Golden，补齐 inner Worker reply identity 的协议缺口。
+- 前置依赖：第 101–102 章的 absolute deadline/cleanup reserve；第 103 章的 Engine/Worker quiescence fence；第 104 章对 late reply 未覆盖的证明边界。
+- 完整调用链：`POST /v1/fault_tolerance/apply → AsyncMPClient utility call_id → EngineCoreSentinel.retry/_recover_and_vote → MultiprocExecutor.collective_rpc → broadcast MQ → WorkerProc._execute_worker_rpc/enqueue_output → per-rank response MQ → FutureWrapper oldest-first drain → recovery vote`。
+- 新覆盖文件与符号：
+  - [`core_client.py::{_call_utility_async,_process_utility_output}`](https://github.com/vllm-project/vllm/blob/77b6d4ea221378f0c5e7e10ea70360bb25aaa6fc/vllm/v1/engine/core_client.py)：外层 `call_id → utility_results Future` 显式 demux。
+  - [`multiproc_executor.py::{FutureWrapper,collective_rpc,WorkerProc._execute_worker_rpc,enqueue_output}`](https://github.com/vllm-project/vllm/blob/77b6d4ea221378f0c5e7e10ea70360bb25aaa6fc/vllm/v1/executor/multiproc_executor.py)：内层无 ID 的 FIFO request/response、oldest-first Future 与 drain-then-raise。
+  - [`shm_broadcast.py::MessageQueue`](https://github.com/vllm-project/vllm/blob/77b6d4ea221378f0c5e7e10ea70360bb25aaa6fc/vllm/distributed/device_communicators/shm_broadcast.py)：local ring/ZMQ transport FIFO、`readable/spin_until_readable/dequeue`。
+  - [`engine_core_sentinel.py::{retry,_recover_and_vote}`](https://github.com/vllm-project/vllm/blob/77b6d4ea221378f0c5e7e10ea70360bb25aaa6fc/vllm/v1/fault_tolerance/engine_core_sentinel.py)：恢复命令 dispatch、batch drain 与 shape `[1]` int32 CPU success vote。
+  - [`test_executor.py::{test_ft_rpc_failure_keeps_next_rpc_responses_aligned,test_collective_rpc_worker_failure_merges_kv_output}`](https://github.com/vllm-project/vllm/blob/77b6d4ea221378f0c5e7e10ea70360bb25aaa6fc/tests/v1/executor/test_executor.py)。
+- 新确认不变量：
+  1. Engine utility wire 有显式 `call_id`，但该 ID 不进入 `MultiprocExecutor` 的 broadcast request 或 worker response。
+  2. 活 Worker 一次只执行一个 RPC，per-rank response MQ 保持顺序；`FutureWrapper` 强制 host 先收最老 Future。
+  3. FT drain-then-raise 在共同 deadline 内消费每个 rank 的一条旧 response 后，下一 RPC 才保持对齐。
+  4. timeout 只使 Future terminal，不取消 Worker/device work，也不从 MQ 中删除未来才产生的旧 response。
+  5. 当前 response tuple 只有 `(status,payload)`；无法从消息本身区分跨轮 late reply。
+  6. `executor_epoch + rpc_seq + rank`、有界 demux、stale quarantine 与 conflict fail-closed 是本文推导的建议，不是当前代码或已合入计划。
+- 具体演算：2 rank，`R(7,41)` 在 rank 0 于 0.2 秒失败，rank 1 超过 1.0 秒 deadline；Future 41 退休后开始 `R(8,42)`，rank 1 的旧 SUCCESS 于 1.1 秒先于新 reply 到达。无 tag 时 Future 42 会消费旧 payload；有 tag 时旧 reply只能进入隔离路径。
+- 测试事实：现有 alignment test 以 2×3×2 参数组合覆盖 blocking/non-blocking、无 connector/EC/KV、第二 rank 成功/失败，共 12 组；fake MQ 在调用前已预装旧/新 response，证明完整 drain 后对齐，不证明 wall-clock late arrival。PR #56430 已合入；开放 PR #60290 增加 drain timeout/failed executor/rank attribution测试，但截至本章未合入，也未引入 tags。
+- 性能与替代：当前策略零新 header/demux 状态，但 failure latency受最慢 rank/deadline约束；channel/process 重建隔离更强但恢复昂贵；tagged demux 增加固定元数据、整数比较和有界表，需微基准与 backlog cap。
+- 新知识债：真实跨轮 late reply；epoch 创建与 sequence ABA；MQ 重建；KV/workspace/connector lease；device late writer；quarantine bytes/count/age 上限与 release witness。
+- 七篇回顾：第 99–105 章已在正文串联 `rank terminal → fault matrix → absolute deadline → generation fence → stream resume → RPC identity`；路线调整为先做 CPU 可控 demux Golden，再扩展资源 lease 和真机 late-writer Golden。下一次回顾在第 112 章。
+- 下一章：**RPC Reply Demux Golden——Duplicate、Conflict、Missing Rank 与 Bounded Quarantine**。
