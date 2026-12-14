@@ -1,0 +1,337 @@
+---
+layout: post
+title: "OneLA 精读：从两次向量投影到 GDN 算子 40.5 倍加速"
+description: "从一次父束重排和一个 2 × 2 的矩阵算起，理解投影重放、祖先索引和跨束复用。动手改一改束宽与输出长度，再读论文图 6 到图 8。"
+date: 2026-12-14
+permalink: /articles/onela-projection-replay/
+category: "生成式推荐"
+tags: [OneLA, GDN, Beam Search, Qwen3.5, GPU]
+reading_time: "约 12 分钟"
+---
+{% raw %}
+<style>
+#onela-guide{overflow-wrap:anywhere;--deep:#115c58;--sea:#0a766c;--navy:#173b50}
+#onela-guide :is(h2,h3,figure,details){scroll-margin-top:100px}
+#onela-guide>p:first-child{margin-top:0}
+#onela-guide .g-nav,#onela-guide .g-lab,#onela-guide .g-tip,#onela-guide details,#onela-guide .g-source,#onela-guide .g-flow,#onela-guide .g-steps{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
+#onela-guide .g-nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:25px 0;padding:14px 0;border-block:1px solid #d6e2e1;font-size:14px}
+#onela-guide .g-nav a{color:var(--deep);font-weight:600;text-decoration:none}
+#onela-guide .g-nav a:hover{text-decoration:underline}
+#onela-guide .g-lab{margin:28px 0;padding:clamp(14px,3vw,26px);border:1px solid #c7dcd9;border-radius:12px;background:#fcfefe;color:#2d4250;font-size:15px;line-height:1.7}
+#onela-guide figcaption{display:grid;gap:4px;text-align:left;font-size:14px;color:#526374;margin:0}
+#onela-guide figcaption b{font-size:19px;line-height:1.45;color:var(--navy)}
+#g-beams svg{display:block;max-width:500px;height:auto;margin:16px auto}
+#g-beams path.g-on{stroke:#08796a;stroke-width:3.3}
+#g-beams rect.g-on{stroke:#08796a;fill:#c6f3e6;stroke-width:1.6}
+.g-pick,.g-fields{display:flex;flex-wrap:wrap;gap:8px}
+.g-pick button,.g-fields select{appearance:auto;min-height:41px;flex:1;cursor:pointer;background:#fff;color:#244352;border:1px solid #b4ccce;border-radius:6px;line-height:1.4;font:600 14px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;padding:8px 6px}
+.g-pick button[aria-pressed="true"]{background:#0d6861;color:white;border-color:#0d6861}
+.g-pick button:hover,.g-fields select:hover{border-color:#08796a;box-shadow:0 0 0 1px #08796a}
+.g-pick button:focus-visible,.g-fields select:focus-visible{outline:3px solid #d79d3e;outline-offset:2px}
+.g-fields{margin:18px 0 12px;gap:15px}
+.g-fields label{flex:1;font-weight:600;font-size:14px}
+.g-fields select{display:block;margin-top:4px;width:100%;padding-left:10px;font-size:16px}
+.g-answer{margin:16px 0 0;padding:14px 16px;border-radius:6px;background:#eaf6f3;font-size:14px}
+.g-answer b{display:block;font-size:16px;color:var(--deep);margin-bottom:4px}
+.g-row{display:flex;justify-content:space-between;margin:18px 0 6px;gap:8px;font-variant-numeric:tabular-nums}
+.g-meter{height:13px;background:#e6edf1;border-radius:4px;overflow:hidden}
+.g-meter i{display:block;height:100%;background:#446481}
+#g-lbar{background:#0b897c}
+#g-calc small{display:block;font-size:12.5px;color:#526374;margin-top:13px}
+#onela-guide .g-eq{overflow-x:auto;overflow-y:hidden;background:#f4f8f9;padding:16px 8px;font-size:1.14em;border-left:3px solid #86b9b2;margin:23px 0;line-height:1.5}
+.g-eq>div{width:max-content;min-width:100%}
+#onela-guide math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math",math}
+.g-eq mtable[columnalign^=right]>mtr>mtd:nth-child(odd){text-align:right;padding-right:0}
+.g-eq mtable[columnalign^=right]>mtr>mtd:nth-child(even){text-align:left;padding-left:0}
+#onela-guide table{display:table;width:100%;font-size:14px;line-height:1.7;font-variant-numeric:tabular-nums}
+#onela-guide :is(th,td){padding:10px}
+#onela-guide th{color:#234353;background:#eaf3f3}
+#onela-guide details{border:1px solid #cbdddc;padding:14px 18px;border-radius:8px;font-size:14px;line-height:1.8}
+#onela-guide summary{font-weight:650;cursor:pointer;color:var(--deep)}
+#onela-guide pre{white-space:pre;overflow:auto;word-break:normal;line-height:1.65;font-size:13px;font-family:ui-monospace,Menlo,monospace}
+#onela-guide .g-source{font-size:14px;line-height:1.85;border-top:1px solid #cedbdf;padding-top:16px;margin-top:34px;color:#526374}
+.g-flow{display:grid;grid-template-columns:1fr auto 1.45fr auto 1fr;align-items:center;text-align:center;gap:10px;margin:28px 0;font-size:13.5px;line-height:1.8}
+.g-flow div{background:#f1f5f7;border:1px solid #d6e1e7;border-radius:8px;padding:16px 8px}
+.g-flow div:nth-child(3){background:#e8f6f2;border-color:#86b9b2;color:#105951}
+.g-flow b{display:block;font-size:15px;margin-bottom:6px}
+.g-flow span{color:#50817d;font-size:19px}
+.g-steps{background:#f1f6f8;border-radius:8px;line-height:1.75;font-size:15px;padding:16px 20px;margin:24px 0}
+.g-steps div+div{margin-top:12px;border-top:1px solid #d5e2e6;padding-top:12px}
+.g-steps b{color:#075f58}
+@media(max-width:580px){
+#onela-guide .g-eq{font-size:.96em}
+#onela-guide table{font-size:13px}
+#onela-guide :is(th,td){padding:7px 5px}
+#onela-guide .g-presets button{font-size:12px;flex:auto;padding:7px}
+.g-pick button{font-size:13px}
+.g-flow{display:flex;flex-direction:column;gap:3px}
+.g-flow div{width:100%;padding:10px 8px}
+.g-flow span{transform:rotate(90deg);line-height:1}
+#onela-guide h2{font-size:23px}
+#onela-guide pre{padding:12px;font-size:12px}
+#onela-guide .g-lab{font-size:14px}
+.g-answer{padding:12px}
+}
+.g-compare figcaption{margin-bottom:20px!important}
+.g-barline{display:grid;grid-template-columns:minmax(145px,31%) 1fr 50px;gap:10px;align-items:center;margin:14px 0;font-size:14px;line-height:1.4;color:#244055}
+.g-barline div{background:#e4ecef;height:12px;border-radius:2px}
+.g-barline i{display:block;background:#08796a;height:100%;border-radius:2px}
+.g-barline:nth-child(4) i,.g-barline:nth-child(5) i{background:#47688a}
+.g-barline b{text-align:right;font-variant-numeric:tabular-nums}
+.g-compare small{display:block;color:#526374;font-size:13px}
+#onela-guide .g-results th:first-child{width:17%}
+#onela-guide .g-results th:last-child{width:25%}
+@media(max-width:575px){
+.g-barline{grid-template-columns:1fr 54px;gap:5px;font-size:13px}
+.g-barline div{grid-row:2;grid-column:1/-1;height:9px}
+#onela-guide .g-results table,#onela-guide .g-results tbody,#onela-guide .g-results td,#onela-guide .g-results tr{display:block;width:100%}
+#onela-guide .g-results thead{display:none}
+#onela-guide .g-results td{border:0;padding:6px 12px;font-size:14px}
+#onela-guide .g-results td:first-child{background:#eaf3f3;color:#174948;font-weight:650}
+#onela-guide .g-results td br{display:none}
+#onela-guide .g-results td:first-child b{margin-right:12px}
+#onela-guide .g-results td:last-child{padding-bottom:12px;color:#0f615a}
+#onela-guide .g-results tr{border:1px solid #d4e1e4;margin:14px 0;border-radius:6px;overflow:hidden}
+}
+</style>
+<div id="onela-guide">
+<p><a href="https://arxiv.org/abs/2609.12399v1">OneLA</a> 有两组很容易看混的数字。相对 vLLM FullState，GDN 算子的中位加速比是 <strong>40.5 倍</strong>。换到 Qwen3.5-0.8B 的全模型解码前向，相对同一条流水线上的 FullState，加速比是 <strong>1.54～2.46 倍</strong>。两组实验连分母都不一样。</p>
+<p>要读懂这些数字，先看推理时真正要算的东西。模型已经读完几千个用户行为 token，接下来要选出 256 条候选商品路径。每条路径只需要再生成几个 token。现在给你一个 128 × 128 的矩阵，你只需要知道它乘上两个向量的结果。你会先为每条路径算出并保存一整张矩阵吗？</p>
+<p><strong>OneLA 把每条路径的历史存成一串更新记录。到了下一步，直接算出沿两个方向读取状态的结果。</strong> 这个做法能成立，靠的是 GDN 更新公式里一个很具体的代数性质。</p>
+<nav class="g-nav" aria-label="文章导航"><a href="#g-2">读懂 GDN</a><a href="#g-3">手算投影</a><a href="#g-4">切换分支</a><a href="#g-6">估算显存</a><a href="#g-7">读实验图</a><a href="#g-8">工程判断</a></nav>
+<h2 id="g-1">1　为什么输出越短，越值得研究这个问题？</h2>
+<p>在生成式推荐里，一件商品可以用一串语义 ID（SID）表示。假设商品编码是三段式的，模型先从用户历史中预测第一段，再用第一段预测第二段，最后预测第三段。每一轮，Beam Search 都在所有扩展里挑出总分最高的一批，留下的候选路径称为束（beam）。</p>
+<p>这里有三个不同的长度。<strong>提示长度</strong>决定要读多少历史，<strong>束宽</strong> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi></mrow><annotation encoding="application/x-tex">W</annotation></semantics></math></span> 决定同时保留多少条候选，<strong>解码步数</strong> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">T</annotation></semantics></math></span> 决定每条候选在分叉后还要走多远。在论文的计数方式下，预填充（prefill）结束时已经选出了第一个 token。所以输出 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">O=3</annotation></semantics></math></span> 个 token，只需再做 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mi>O</mi><mo>−</mo><mn>1</mn><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">T=O-1=2</annotation></semantics></math></span> 次解码前向。</p>
+<p>普通注意力把新 token 的键和值追加到 KV 缓存。A 和 B 共用一段前缀时，可以保留原来的缓存页，各自往后写。门控 Delta 网络（Gated DeltaNet，GDN）却用一张固定大小的矩阵概括历史。新 token 会改写这张矩阵。如果 A 先原地更新，B 读到的就多了 A 的信息。</p>
+<p>这个例子里，<strong>所有候选都能共享读完用户历史时的初始状态，分叉后真正不同的只有两步更新</strong>。这给了我们一个机会。把两步更新单独记下来，就有可能省去 256 份持续变化的矩阵。接下来的问题是，记录里究竟得存什么？</p>
+<h2 id="g-2">2　把 GDN 拆成一次预测和一次纠错</h2>
+<p>只看一层的一个头，采用论文的列向量约定。父路径状态是 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><msub><mi>d</mi><mi>v</mi></msub><mo>×</mo><msub><mi>d</mi><mi>k</mi></msub></mrow></msup></mrow><annotation encoding="application/x-tex">S\in\mathbb R^{d_v\times d_k}</annotation></semantics></math></span>。你可以把它当成一张会随时间变化的联想记忆。输入一个键 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span>，矩阵乘法 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>k</mi></mrow><annotation encoding="application/x-tex">Sk</annotation></semantics></math></span> 就会给出这张记忆对该键所关联的值的预测。</p>
+<table><thead><tr><th scope="col">符号</th><th scope="col">它在这一步做什么</th></tr></thead><tbody><tr><td><b>k</b> · 键</td><td>指定这次写入关联的方向，也用于读取旧预测。</td></tr><tr><td><b>v</b> · 值</td><td>给出这次希望记住的内容。</td></tr><tr><td><b>q</b> · 查询</td><td>决定更新后沿哪个方向读出结果。它可以和键不同。</td></tr><tr><td><b>α</b> · 衰减门</td><td>控制保留多少旧状态。接近 1 时，旧信息保留得多。</td></tr><tr><td><b>β</b> · 更新门</td><td>控制写入多少预测误差。接近 0 时，几乎不纠错。</td></tr></tbody></table>
+<p>把<a href="https://arxiv.org/html/2609.12399v1#S3.SS2">论文式（1）和式（2）</a>拆成三行，先计算应该补写的内容，再更新记忆，最后读出结果。</p>
+<div class="g-eq" tabindex="0"><div><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable rowspacing="0.25em" columnalign="right left" columnspacing="0em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mi>δ</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mi>β</mi><mo stretchy="false">(</mo><mi>v</mi><mo>−</mo><mi>α</mi><mi>S</mi><mi>k</mi><mo stretchy="false">)</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><msup><mi>S</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mi>α</mi><mi>S</mi><mo>+</mo><mi>δ</mi><msup><mi>k</mi><mi mathvariant="normal">⊤</mi></msup></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mi>o</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><msup><mi>S</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mi>q</mi></mrow></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\delta &amp;= \beta(v-\alpha Sk)\\
+S&#x27; &amp;= \alpha S+\delta k^\top\\
+o &amp;= S&#x27;q
+\end{aligned}</annotation></semantics></math></span></div></div>
+<p>第一行里，<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mi>S</mi><mi>k</mi></mrow><annotation encoding="application/x-tex">\alpha Sk</annotation></semantics></math></span> 是旧记忆衰减后的预测。若它已准确预测了 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi></mrow><annotation encoding="application/x-tex">v</annotation></semantics></math></span>，残差就是零，此时只需要衰减旧状态。若预测有偏差，<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi></mrow><annotation encoding="application/x-tex">\beta</annotation></semantics></math></span> 决定这次要补上多少。这个带权残差 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta</annotation></semantics></math></span> 就是 Delta 规则里的校正量。</p>
+<p>第二行的 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><msup><mi>k</mi><mi mathvariant="normal">⊤</mi></msup></mrow><annotation encoding="application/x-tex">\delta k^\top</annotation></semantics></math></span> 叫作<strong>外积</strong>。把向量 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta</annotation></semantics></math></span> 分别乘上 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> 的每个分量，就得到一组列。每列都与 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta</annotation></semantics></math></span> 同方向或反方向，也可能为零，所以这个新增矩阵的秩最多是 1。即便它有 16,384 个位置，也只需要两个 128 维向量就能描述。注意，秩至多为 1 的是<strong>新增项</strong>，完整的 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>S</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup></mrow><annotation encoding="application/x-tex">S&#x27;</annotation></semantics></math></span> 可以是满秩矩阵。</p>
+<p>因此，一次转移可以记录成 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>α</mi><mo separator="true">,</mo><mi>δ</mi><mo separator="true">,</mo><mi>k</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(\alpha,\delta,k)</annotation></semantics></math></span>。OneLA 称它为 <strong>GDN Transition Record（GTR，GDN 转移记录）</strong>。当两个维度都是 128 时，一条记录只有 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>+</mo><mn>128</mn><mo>+</mo><mn>128</mn><mo>=</mo><mn>257</mn></mrow><annotation encoding="application/x-tex">1+128+128=257</annotation></semantics></math></span> 个标量。这个数量还没考虑数据类型，不能直接当成显存缩减倍数。</p>
+<p>为什么存 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta</annotation></semantics></math></span>？因为生成这条记录时，父路径对键的预测已经算过了。存入 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta</annotation></semantics></math></span> 就把这次纠错的结果固定下来。如果只留下原始的 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi></mrow><annotation encoding="application/x-tex">v</annotation></semantics></math></span> 和 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi></mrow><annotation encoding="application/x-tex">\beta</annotation></semantics></math></span>，以后每用一次这条记录，还得设法算回当时的 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>k</mi></mrow><annotation encoding="application/x-tex">Sk</annotation></semantics></math></span>。</p>
+<h2 id="g-3">3　投影重放到底重放了什么？</h2>
+<p>假设下一步只问一个问题，更新后的状态乘上向量 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span> 等于多少？将上面的第二行右乘 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span>，再利用矩阵乘法的结合律。</p>
+<div class="g-eq" tabindex="0"><div><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable rowspacing="0.25em" columnalign="right left" columnspacing="0em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><msup><mi>S</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mi>x</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mo stretchy="false">(</mo><mi>α</mi><mi>S</mi><mo>+</mo><mi>δ</mi><msup><mi>k</mi><mi mathvariant="normal">⊤</mi></msup><mo stretchy="false">)</mo><mi>x</mi></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mi>α</mi><mo stretchy="false">(</mo><mi>S</mi><mi>x</mi><mo stretchy="false">)</mo><mo>+</mo><mi>δ</mi><mo stretchy="false">(</mo><msup><mi>k</mi><mi mathvariant="normal">⊤</mi></msup><mi>x</mi><mo stretchy="false">)</mo></mrow></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+S&#x27;x &amp;= (\alpha S+\delta k^\top)x\\
+    &amp;= \alpha(Sx)+\delta(k^\top x)
+\end{aligned}</annotation></semantics></math></span></div></div>
+<p>左边看起来需要一张新矩阵。看右边，括号里的 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>k</mi><mi mathvariant="normal">⊤</mi></msup><mi>x</mi></mrow><annotation encoding="application/x-tex">k^\top x</annotation></semantics></math></span> 是一次<strong>点积</strong>，结果只有一个数。只要有旧的向量结果 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">Sx</annotation></semantics></math></span>，就能把它衰减一下，再加上校正向量 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta</annotation></semantics></math></span> 乘这个数。整个更新只涉及向量和标量。</p>
+<p>这也解释了“投影”一词。这里它指的是固定一个方向 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span>，计算矩阵作用在这个方向上的结果。若 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span> 与某条历史记录的键垂直，点积等于零，那条记录对这个方向只产生衰减。换一个方向，读出的校正量就会不同。</p>
+<p>当前 token 恰好只需要两个方向。用当前的键 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">k_t</annotation></semantics></math></span> 读一次，才能算本步的 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">\delta_t</annotation></semantics></math></span>。用当前的查询 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>q</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">q_t</annotation></semantics></math></span> 再读一次，才能算输出 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>o</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">o_t</annotation></semantics></math></span>。于是，从同一份预填充状态 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">x</mi></mrow></msub></mrow><annotation encoding="application/x-tex">S_{\rm ctx}</annotation></semantics></math></span> 出发，分别初始化两个向量，沿这条路径从旧到新应用历史记录。</p>
+<div class="g-steps">
+<div><b>① 初始化</b>　把共享矩阵分别乘以当前的 k 和 q，得到两个初始向量 u<sub>k</sub>、u<sub>q</sub>。</div>
+<div><b>② 遍历历史</b>　对每条旧记录，分别计算旧键与当前 k、q 的点积。用旧衰减因子缩放两个向量，再各自加上旧 δ 乘对应的点积。</div>
+<div><b>③ 处理当前 token</b>　用 u<sub>k</sub> 算出本步新的 δ。将 u<sub>q</sub> 衰减，加上新 δ 乘当前键与查询的点积，得到输出。最后把新记录追加到当前路径。</div></div>
+<p>这里最容易误解的是“重放”。<strong>每个解码步都要用这一步新来的键和查询重新做投影。</strong> 两个累加向量只在这一步有效。跨步保存的是共享矩阵与历史 GTR。重放时不需要重新跑历史 token 的整层网络，也不用把每个祖先的矩阵逐个拼回来。</p>
+<h3>手算一遍，看看矩阵去了哪里</h3>
+<p>把维度缩到 2。设共享状态为两倍的单位矩阵。父束 2 已经走过一步，留下的记录为 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mn>1</mn></msub><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\alpha_1=0.5</annotation></semantics></math></span>、<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mn>1</mn></msub><mo>=</mo><mo stretchy="false">(</mo><mn>2</mn><mo separator="true">,</mo><mn>1</mn><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup></mrow><annotation encoding="application/x-tex">\delta_1=(2,1)^\top</annotation></semantics></math></span>、<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mn>1</mn></msub><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo separator="true">,</mo><mn>0</mn><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup></mrow><annotation encoding="application/x-tex">k_1=(1,0)^\top</annotation></semantics></math></span>。如果完整更新，得到的父状态是</p>
+<div class="g-eq" tabindex="0"><div><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>S</mi><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">x</mi></mrow></msub><mo>=</mo><mrow><mo fence="true">(</mo><mtable rowspacing="0.16em" columnalign="center center" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2</mn></mstyle></mtd></mtr></mtable><mo fence="true">)</mo></mrow><mo separator="true">,</mo><mspace width="2em"/><msub><mi>S</mi><mn>1</mn></msub><mo>=</mo><mrow><mo fence="true">(</mo><mtable rowspacing="0.16em" columnalign="center center" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>3</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd></mtr></mtable><mo fence="true">)</mo></mrow><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">S_{\rm ctx}=\begin{pmatrix}2&amp;0\\0&amp;2\end{pmatrix},
+\qquad S_1=\begin{pmatrix}3&amp;0\\1&amp;1\end{pmatrix}.</annotation></semantics></math></span></div></div>
+<p>现在处理子束 A。它的键是 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup></mrow><annotation encoding="application/x-tex">(0,1)^\top</annotation></semantics></math></span>，查询是 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mn>1</mn><mo separator="true">,</mo><mn>1</mn><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup></mrow><annotation encoding="application/x-tex">(1,1)^\top</annotation></semantics></math></span>。先遮住上面的 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">S_1</annotation></semantics></math></span>，只看共享矩阵和那条记录。</p>
+<table><thead><tr><th scope="col">要算的量</th><th scope="col">键方向 k</th><th scope="col">查询方向 q</th></tr></thead><tbody><tr><td>① 初始矩阵乘方向向量</td><td>(0, 2)</td><td>(2, 2)</td></tr><tr><td>② 历史键与方向向量点积</td><td>0</td><td>1</td></tr><tr><td>③ 旧结果乘以 0.5</td><td>(0, 1)</td><td>(1, 1)</td></tr><tr><td>④ 加上 δ₁ × 点积</td><td><b>(0, 1)</b></td><td><b>(3, 2)</b></td></tr></tbody></table>
+<p>两个方向的区别就出在中间那次点积。键方向没有读到父束的新增项，查询方向读到了完整的 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mn>2</mn><mo separator="true">,</mo><mn>1</mn><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup></mrow><annotation encoding="application/x-tex">(2,1)^\top</annotation></semantics></math></span>。</p>
+<p>再给 A 输入 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mo stretchy="false">(</mo><mn>2</mn><mo separator="true">,</mo><mn>2.5</mn><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup></mrow><annotation encoding="application/x-tex">v=(2,2.5)^\top</annotation></semantics></math></span>，令 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mi>β</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\alpha=\beta=0.5</annotation></semantics></math></span>。用上表的键投影得到 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo separator="true">,</mo><mn>1</mn><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup></mrow><annotation encoding="application/x-tex">\delta=(1,1)^\top</annotation></semantics></math></span>。因为当前键和查询的点积为 1，最终输出为</p>
+<div class="g-eq" tabindex="0"><div><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>o</mi><mo>=</mo><mn>0.5</mn><mrow><mo fence="true">(</mo><mtable rowspacing="0.16em" columnalign="center" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>3</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2</mn></mstyle></mtd></mtr></mtable><mo fence="true">)</mo></mrow><mo>+</mo><mrow><mo fence="true">(</mo><mtable rowspacing="0.16em" columnalign="center" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd></mtr></mtable><mo fence="true">)</mo></mrow><mo>=</mo><mrow><mo fence="true">(</mo><mtable rowspacing="0.16em" columnalign="center" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2.5</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2</mn></mstyle></mtd></mtr></mtable><mo fence="true">)</mo></mrow><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">o=0.5\begin{pmatrix}3\\2\end{pmatrix}
+ +\begin{pmatrix}1\\1\end{pmatrix}
+ =\begin{pmatrix}2.5\\2\end{pmatrix}.</annotation></semantics></math></span></div></div>
+<p>用完整矩阵验算一次。更新后的两行分别是 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mn>1.5</mn><mo separator="true">,</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(1.5,1)</annotation></semantics></math></span> 和 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mn>0.5</mn><mo separator="true">,</mo><mn>1.5</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(0.5,1.5)</annotation></semantics></math></span>。乘上全 1 查询向量，就是把每行加起来，得到的仍是 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mn>2.5</mn><mo separator="true">,</mo><mn>2</mn><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup></mrow><annotation encoding="application/x-tex">(2.5,2)^\top</annotation></semantics></math></span>。</p>
+<details><summary>展开可运行的 Python 对照实验（只用标准库）</summary>
+<p>保存为 <code>onela_check.py</code>，用 <code>python3 onela_check.py</code> 运行。<code>full</code> 每次更新整个状态，<code>step</code> 只维护记录和两个临时向量。两条路径从相同输入出发，逐步比较输出。</p>
+<p>除手算例子外，脚本还覆盖 4 种键值维度、每种 25 棵随机树、每棵 6 步、每步 3 条束，共比较 1,800 个输出向量。每棵树的第二步都强制选中父索引 [2, 2, 0]。本地运行的最大绝对差约为 2.7 × 10⁻¹⁵。这个测试检查双精度下的代数等价性，不涵盖 GPU 内核、低精度误差或性能。</p>
+<pre><code>&quot;&quot;&quot;OneLA projection replay and full-state reference. Python 3, no packages.&quot;&quot;&quot;
+from random import Random
+
+def dot(x, y):
+    return sum(a*b for a,b in zip(x,y))
+
+def mv(S, x):
+    return [dot(row, x) for row in S]
+
+def add(a, x, b, y):
+    return [a*u + b*v for u,v in zip(x,y)]
+
+def full(S, k, v, q, a, b):
+    # Expand the original gated delta rule without a transition log.
+    new = []
+    for row, value in zip(S, v):
+        decayed = [a*z for z in row]
+        pred = dot(decayed, k)
+        new.append([s + b*(value-pred)*key for s,key in zip(decayed,k)])
+    return new, mv(new, q)
+
+def step(base, records, k, v, q, a, b):
+    uk, uq = mv(base, k), mv(base, q)
+    for decay, delta, key in records:
+        uk = add(decay, uk, dot(key,k), delta)
+        uq = add(decay, uq, dot(key,q), delta)
+    d = add(b, v, -a*b, uk)
+    out = add(a, uq, dot(k,q), d)
+    return (a,d,k), out
+
+def example():
+    base = [[2,0],[0,2]]
+    events = [([1,0],[5,2],[1,0],.5,.5),
+              ([0,1],[2,2.5],[1,1],.5,.5)]
+    S, records = base, []
+    for evt in events:
+        S,y = full(S,*evt)
+        r,z = step(base,records,*evt)
+        assert y == z
+        records.append(r)
+        print(S, r, y)
+    assert y == [2.5,2]
+
+def test():
+    rng=Random(42)
+    err, count=0.,0
+    def vec(n):
+        return [rng.uniform(-1,1) for i in range(n)]
+    for dk,dv in [(2,2),(5,3),(8,16),(32,32)]:
+        for trial in range(25):
+            base = [vec(dk) for i in range(dv)]
+            states=[base]
+            paths=[[]]
+            pool=[]
+            for t in range(6):
+                parents = [2,2,0] if t==1 else [rng.randrange(len(paths)) for i in range(3)]
+                new_states,new_paths=[],[]
+                for parent in parents:
+                    k=vec(dk)
+                    k=[z/dot(k,k)**.5 for z in k]
+                    evt=(k,vec(dv),vec(dk),rng.random(),rng.random())
+                    S,y=full(states[parent],*evt)
+                    r,z=step(base,[pool[j] for j in paths[parent]],*evt)
+                    err=max(err,max(abs(u-v) for u,v in zip(y,z)))
+                    new_paths.append(paths[parent]+[len(pool)])
+                    pool.append(r)
+                    new_states.append(S)
+                    count+=1
+                states,paths=new_states,new_paths
+    print(&quot;Random vectors checked:&quot;,count,&quot;max abs error:&quot;,err)
+    assert err &lt; 1e-12 and count == 1800
+
+if __name__ == &quot;__main__&quot;:
+    example()
+    test()</code></pre></details>
+<h2 id="g-4">4　同一个父束被选中两次，记录会复制吗？</h2>
+<p>回到<a href="https://zhanghanleo10.github.io/articles/qwen-gdn-beam-search-onela-statecake/">前一篇文章</a>的例子。假设上一轮三条束分别留下记录 P0、P1、P2。这一轮全局选出的父束索引是 <strong>[2, 2, 0]</strong>。新候选 A 和 B 都来自父束 2，C 来自父束 0。下图中，P0、P1、P2 是固定的物理记录，A、B、C 是第 2 步处理完各自 token 后追加的新记录。</p>
+<figure id="g-beams" class="g-lab">
+<figcaption><b>同父分叉与记录读取</b><span>选择一条子束，查看它继承了哪条记录。</span></figcaption>
+<svg viewBox="0 0 358 196" width="100%" role="img" aria-label="旧记录 P2 同时连接 A 和 B，P0 连接 C，P1 没有子节点。">
+<g font-size="12" text-anchor="middle" fill="#53687a"><text x="50" y="18">预填充</text><text x="168" y="18">第 1 步</text><text x="313" y="18">第 2 步</text></g>
+<g fill="none" stroke="#b5c7ce" stroke-width="2">
+<path data-r="C" d="M89 109 C117 109 112 52 139 52"/><path stroke-dasharray="3 5" d="M89 109 H139"/>
+<path data-r="AB" d="M89 109 C117 109 112 166 139 166"/>
+<path data-r="C" d="M197 52 C236 52 243 166 284 166"/>
+<path data-r="A" d="M197 166 C236 166 243 52 284 52"/>
+<path data-r="B" d="M197 166 C225 166 252 109 284 109"/>
+</g>
+<g fill="#fff" stroke="#afc4ca">
+<rect x="10" y="88" width="79" height="42" rx="7" fill="#173b50" stroke="#173b50"/>
+<rect data-r="C" x="139" y="34" width="58" height="36" rx="6"/><rect x="139" y="91" width="58" height="36" rx="6" stroke-dasharray="4 3" fill="#f5f7f9"/>
+<rect data-r="AB" x="139" y="148" width="58" height="36" rx="6"/>
+<rect data-r="A" x="284" y="34" width="58" height="36" rx="6"/><rect data-r="B" x="284" y="91" width="58" height="36" rx="6"/><rect data-r="C" x="284" y="148" width="58" height="36" rx="6"/>
+</g>
+<g font-size="15" text-anchor="middle" fill="#173b50" font-weight="650">
+<text x="50" y="114" font-size="13" fill="white">共享状态</text>
+<text x="168" y="57">P0</text><text x="168" y="114" fill="#728393">P1</text><text x="168" y="171">P2</text>
+<text x="313" y="57">A</text><text x="313" y="114">B</text><text x="313" y="171">C</text></g>
+</svg>
+<div class="g-pick" role="group" aria-label="选择子束"><button type="button" data-b="A" aria-pressed="true">A · 父束 2</button><button type="button" data-b="B" aria-pressed="false">B · 父束 2</button><button type="button" data-b="C" aria-pressed="false">C · 父束 0</button></div>
+<div class="g-answer" aria-live="polite"><b id="g-route">共享状态 → P2 → A</b><div id="g-explain">处理 A 时，只读取 P2。A 的新记录写在单独的槽位里，P2 保持不变。</div></div>
+</figure>
+
+<p>假设下一步只保留 B 和 C，系统只需要保留它们对应的两行索引。A 被剪掉后，记录 P2 仍被 B 使用，不能跟着 A 一起删。P1 即使已经没有活跃路径引用，原论文的只追加存储也没有立即回收它。</p>
+<p>这就是<a href="https://arxiv.org/html/2609.12399v1#S3.SS3">论文式（5）</a>中“祖先索引”的含义。对于当前逻辑束 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span>，<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>b</mi><mo separator="true">,</mo><mi>j</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">h_t(b,j)</annotation></semantics></math></span> 回答的是：沿着它的历史回到第 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi></mrow><annotation encoding="application/x-tex">j</annotation></semantics></math></span> 步，应该去那一步的哪个物理槽位取记录？重排会改变索引顺序，分叉会让两行索引拥有相同的前缀。已经写好的记录都留在原位。</p>
+<h2 id="g-5">5　显存里只存一份，GPU 会只读一次吗？</h2>
+<p>如果 256 条束各自启动一套计算，每套计算都从高带宽内存（HBM）取相同的共享矩阵，存储容量虽然省了，读取流量仍然可能很大。OneLA 的<a href="https://arxiv.org/html/2609.12399v1#S3.SS4">融合内核</a>要解决的就是这个问题。</p>
+<p>想象把矩阵按行切开。一个 GPU 线程块负责其中一片，同时负责同一请求内的一组束。这个分配有一个好处：同一片矩阵的每一行都可以与多个不同的键和查询做点积。</p>
+<div class="g-flow" aria-label="GPU 线程块内的共享计算">
+<div><b>从 HBM 读取</b>共享状态的一片<br>一组束各自的输入</div><span>→</span>
+<div><b>线程块内复用</b>同一片矩阵供多条束投影<br>按各自索引取历史记录<br>片上重放并计算新输出</div><span>→</span>
+<div><b>写回 HBM</b>当前输出<br>各自的新记录</div></div>
+<p>“加载一次”的范围是<strong>同一个线程块负责的这片矩阵和这组束</strong>。另一组束、另一个线程块仍有可能再次加载它。内核融合的另一项收益是，两个临时投影算完就留在片上继续重放和计算，最后只需输出本步结果并追加 GTR，省去把临时结果反复写回显存的过程。</p>
+<p>这里值得区分三个量。<strong>容量</strong>看某个时刻存了多少数据，<strong>逻辑写入量</strong>看算法要求写多少数据，<strong>物理流量</strong>看实际有多少字节经过显存接口。缩小 GTR 能影响前两项，跨束复用和片上计算还能影响第三项。它们没有理由按同一个倍数变化。</p>
+<h2 id="g-6">6　用一笔显存账读懂图 8</h2>
+<p>论文图 8 中，请求数为 4、束宽为 512。输出从 3 个 token 增加到 7 个，OneLA 持久循环状态从 <strong>36.3 MiB</strong> 增至 <strong>101 MiB</strong>。同一个模型，为什么多生成 4 个 token 就多占了约 65 MiB？</p>
+<p>下面做一次独立估算。只算一层，假设有 16 个值头，每个头的键和值维度均为 128。共享矩阵用 FP32，每个元素 4 字节。假设记录里的两个向量各用 16 位，衰减因子用 32 位。这样，一个头的一份矩阵占 65,536 字节，一条 GTR 占 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>128</mn><mo>×</mo><mn>2</mn><mo>+</mo><mn>128</mn><mo>×</mo><mn>2</mn><mo>+</mo><mn>4</mn><mo>=</mo><mn>516</mn></mrow><annotation encoding="application/x-tex">128\times2+128\times2+4=516</annotation></semantics></math></span> 字节。<strong>这是一组能解释论文数字的存储假设，论文没有完整披露记录的字节布局。</strong></p>
+<figure id="g-calc" class="g-lab">
+<figcaption><b>单层 GDN 状态容量估算</b><span>固定 4 个请求、每层 16 个头、每头 128 × 128。仅计一次完整状态或共享矩阵与追加记录。</span></figcaption>
+<div class="g-fields">
+<label for="g-width">束宽 W<select id="g-width"><option>1</option><option>8</option><option>32</option><option>64</option><option>128</option><option>256</option><option selected>512</option></select></label>
+<label for="g-out">输出 token 数 O<select id="g-out"><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>16</option><option>32</option><option>64</option><option>128</option><option>160</option></select></label></div>
+<div class="g-pick g-presets" role="group" aria-label="示例配置"><button type="button" data-set="512,3">图 8 · 3 个 token</button><button type="button" data-set="512,7">图 8 · 7 个 token</button><button type="button" data-set="256,160">长后缀假设</button></div>
+<div aria-live="polite">
+<div class="g-row">逐束完整状态 <strong id="g-full">2,048 MiB</strong></div><div class="g-meter"><i id="g-fbar" style="width:100%"></i></div>
+<div class="g-row">OneLA <strong id="g-log">36.25 MiB</strong></div><div class="g-meter"><i id="g-lbar" style="width:1.77%"></i></div>
+<div class="g-answer"><b id="g-ratio">完整状态占用是 OneLA 的 56.5 倍</b><div id="g-detail">4 MiB 共享矩阵 + 2 步 × 16.125 MiB 新记录。</div></div>
+</div>
+<small>图 8 以外的配置用于推算。假设每步所有束都写一条记录，不回收历史。未计祖先索引、对齐、分配器、卷积状态、KV 缓存和临时空间。容量比不能直接换算为速度比。</small>
+</figure>
+
+<p>在默认配置下，4 个请求各存一份共享状态，合计 4 MiB。每多走一个解码步，全部束追加 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>×</mo><mn>512</mn><mo>×</mo><mn>16</mn></mrow><annotation encoding="application/x-tex">4\times512\times16</annotation></semantics></math></span> 条记录，增加 16.125 MiB。两次解码就是 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>+</mo><mn>2</mn><mo>×</mo><mn>16.125</mn><mo>=</mo><mn>36.25</mn></mrow><annotation encoding="application/x-tex">4+2\times16.125=36.25</annotation></semantics></math></span> MiB，六次就是 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>+</mo><mn>6</mn><mo>×</mo><mn>16.125</mn><mo>=</mo><mn>100.75</mn></mrow><annotation encoding="application/x-tex">4+6\times16.125=100.75</annotation></semantics></math></span> MiB。四舍五入后，可以对上图 8 的两组数。</p>
+<p>这笔账也揭示了方法的边界。完整状态方案可以反复覆盖原矩阵，而只追加的日志会随步数变长。每步还得遍历此前的记录。固定束宽下，走 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">T</annotation></semantics></math></span> 步，平均每条束累计要处理 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>+</mo><mn>1</mn><mo>+</mo><mo>⋯</mo><mo>+</mo><mo stretchy="false">(</mo><mi>T</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">0+1+\cdots+(T-1)</annotation></semantics></math></span> 条历史记录。输出短时，这笔额外计算很小。输出变长后，既要考虑容量，也要考虑重放耗时。</p>
+<h2 id="g-7">7　图 7 的 40.5 倍，为什么不能直接用来估算线上收益？</h2>
+<p><a href="https://arxiv.org/html/2609.12399v1#S4">论文第 4 节</a>把同一个优化放在三个范围里测量。先认清范围和基线，再看倍数。</p>
+<div class="g-results"><table><thead><tr><th scope="col">测量范围</th><th scope="col">固定条件与比较对象</th><th scope="col">论文报告</th></tr></thead><tbody><tr><td><b>图 6</b><br>全模型解码前向</td><td>Qwen3.5-0.8B，4 个请求，束宽 256，提示 1K / 5K，输出 3～7 个 token。比较对象是 Controlled FullState，解码流水线与 OneLA 一致。</td><td>累计 GPU 前向加速 <b>1.54～2.46 倍</b></td></tr><tr><td><b>图 7</b><br>GDN 算子</td><td>405 种形状，覆盖 3 种请求数、3 种束宽、5 种步数和 9 种状态维度。按各基线支持的形状配对。</td><td>相对 vLLM FullState，中位加速 <b>40.5 倍</b></td></tr><tr><td><b>图 8</b><br>循环状态路径</td><td>4 个请求，束宽 512，包含显式的束状态维护。输出 3 个 token 时，vLLM FullState 用 3.00 ms，OneLA 用 0.0755 ms。</td><td>该配置下加速 <b>39.7 倍</b></td></tr></tbody></table></div>
+<figure class="g-lab g-compare"><figcaption><b>同一算子，换一组基线</b><span>中位加速比 = 各配对形状下“基线耗时 ÷ OneLA 耗时”的中位数。</span></figcaption><div class="g-barline"><span>vLLM FullState</span><div><i style="width:81.0%"></i></div><b>40.5×</b></div><div class="g-barline"><span>SGLang FullState</span><div><i style="width:85.0%"></i></div><b>42.5×</b></div><div class="g-barline"><span>SGLang ReplaySSM</span><div><i style="width:35.0%"></i></div><b>17.5×</b></div><div class="g-barline"><span>vLLM ReplaySSM</span><div><i style="width:35.0%"></i></div><b>17.5×</b></div><div class="g-barline"><span>FlashInfer</span><div><i style="width:83.0%"></i></div><b>41.5×</b></div><div class="g-barline"><span>TensorRT-LLM FullState</span><div><i style="width:92.6%"></i></div><b>46.3×</b></div><small>按论文 §4.3、图 7(a) 的中位数重绘。此处使用线性刻度，条形越长，表示相对这条基线加速越多。各行样本范围可能不同。</small></figure>
+<p><strong>再回到<a href="https://arxiv.org/pdf/2609.12399v1#page=6">原论文图 7</a>看横轴。</strong> 左图是基线延迟除以 OneLA 延迟，右图是基线持久状态容量除以 OneLA 容量。两边都是越往右，OneLA 相对优势越大。每行对应一种基线，箱体中间的线是中位数，箱体覆盖第 25～75 百分位，两侧的须延伸到第 5 和第 95 百分位。横轴按倍数刻度排列，相等的距离表示相同的倍数变化。</p>
+<p>405 是整套算子测试的形状数。每条基线只在自己原生支持的形状上与 OneLA 配对，所以不同的行可能覆盖不同样本。对 vLLM FullState 的 40.5 倍，换成对 vLLM ReplaySSM 的比较，中位数就是 17.5 倍。<strong>对谁快、测的哪段代码、统计了哪些形状，缺一项就很容易误读。</strong></p>
+<p>再看图 6。Qwen3.5-0.8B 有 18 层 GDN 和 6 层普通注意力。除了 GDN 状态计算，模型还要做普通注意力、线性层、前馈网络等计算。哪怕局部加速很大，其他部分仍然需要时间。</p>
+<p>举个独立的算术例子。假设一次前向耗时 10 ms，其中被优化部分占 6 ms，其他部分占 4 ms。即使把这 6 ms 加速 40 倍，总耗时也只是从 10 ms 变成 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>+</mo><mn>6</mn><mi mathvariant="normal">/</mi><mn>40</mn><mo>=</mo><mn>4.15</mn></mrow><annotation encoding="application/x-tex">4+6/40=4.15</annotation></semantics></math></span> ms，整体加速约 2.41 倍。这里的 60% 是为说明原理而设的假设，不能用两组不同实验倒推论文的真实耗时占比。</p>
+<h2 id="g-8">8　什么时候值得在推荐系统里试？</h2>
+<p>我会先找这样的请求：很多候选来自同一份长历史，SID 只有几段，性能分析又显示 GDN 状态的读取、写回和父束重排占了可观的时间。在这种情况下，OneLA 用很短的向量计算换掉了大量重复的矩阵搬运。</p>
+<p>如果要把它接到 vLLM-GR，可以先做三个小实验。</p>
+<ul><li><strong>对齐分叉。</strong> 保留上面的父索引 [2, 2, 0]，让 A 和 B 分别单独跑，再与批量结果比较。除了 GDN 输出，还要核对短卷积历史、最终 logits 和候选排序，尤其注意分数接近的候选。</li><li><strong>分开扫束宽和长度。</strong> 固定输出 3 个 token，把束宽从 1 加到 512，再固定束宽增加输出长度。分别记录持久状态、峰值显存、DRAM 流量和单步延迟，找出重放成本开始抵消收益的位置。</li><li><strong>最后看完整请求。</strong> 在同一批输入和并发条件下，与实际线上使用的基线比较。把预填充、候选打分、TopK、调度都计入，再报告吞吐量和 P99 延迟。</li></ul>
+<p>如果路径会持续增长，下一步可以读 <a href="https://zhanghanleo10.github.io/articles/statecake-zh/#s3-3">StateCake 的共享前缀折叠</a>，它讨论了怎样把仍有多个分支共享的历史合并成检查点。如果已经有一棵完整的草稿树要一次验证，<a href="https://zhanghanleo10.github.io/articles/treewy-zh/#s3">TreeWY</a> 处理的是另一种计算顺序，验证结束后才重建被接受的状态。</p>
+<p>回到那 256 条候选。它们需要各自正确的历史，但下一步真正要读的，只有这段历史对当前键和查询给出的两个向量。<strong>先弄清后续计算要从状态里读出什么，再决定必须把什么存下来。</strong> 这也是 OneLA 最值得借鉴的地方。</p>
+<div class="g-source"><strong>论文与数据来源</strong><br>Xiangrui Yang、Cheng Peng 等，<a href="https://arxiv.org/abs/2609.12399v1" lang="en">OneLA: Scaling Linear-Attention Decoding to Large Beams in Generative Recommendation</a>，2026 年 9 月 11 日。<a href="https://arxiv.org/pdf/2609.12399v1#page=4">第 4～5 页</a>给出算法和内核，<a href="https://arxiv.org/pdf/2609.12399v1#page=6">第 6～7 页</a>给出图 6～8 和实验设置。文中的手算、交互图、容量估算和 Python 对照实验为本文补充。</div>
+</div>
+<script>
+(function(){
+const diagram=document.getElementById("g-beams");
+if(!diagram)return;
+const explain={
+A:"处理 A 时，只读取 P2。A 的新记录写在单独的槽位里，P2 保持不变。",
+B:"B 也从 P2 出发。即使 A 已经算完，B 的历史里仍然没有 A。两条路径只共享不可变的 P2。",
+C:"新束 C 排在第 3 个位置，父束却是原来的第 0 条。按父索引找到 P0，不能照着新束的顺序读 P2。"
+};
+function highlight(b){
+ diagram.querySelectorAll("[data-b]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.b===b)));
+ diagram.querySelectorAll("[data-r]").forEach(el=>el.classList.toggle("g-on",el.dataset.r.includes(b)));
+ document.getElementById("g-route").textContent="共享状态 → "+(b==="C"?"P0":"P2")+" → "+b;
+ document.getElementById("g-explain").textContent=explain[b];
+}
+diagram.querySelectorAll("[data-b]").forEach(el=>el.addEventListener("click",()=>highlight(el.dataset.b)));
+highlight("A");
+const $=id=>document.getElementById("g-"+id);
+const fmt=x=>x.toLocaleString("zh-CN",{maximumFractionDigits:5});
+function show(){
+ const w=Number($("width").value),o=Number($("out").value),t=o-1;
+ const full=4*w, per=4*16*w*516/1048576, log=4+t*per;
+ const max=Math.max(full,log);
+ $("full").textContent=fmt(full)+" MiB";
+ $("log").textContent=fmt(log)+" MiB";
+ $("fbar").style.width=(100*full/max)+"%";
+ $("lbar").style.width=(100*log/max)+"%";
+ const ratio=full/log;
+ $("ratio").textContent=ratio>=1?"完整状态占用是 OneLA 的 "+ratio.toFixed(ratio>=10?1:2)+" 倍":"OneLA 占用反超完整状态 "+((1/ratio-1)*100).toFixed(1)+"%";
+ $("detail").textContent="4 MiB 共享矩阵 + "+t+" 步 × "+fmt(per)+" MiB 新记录。";
+ document.querySelectorAll("#g-calc [data-set]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.set===w+","+o)));
+}
+["width","out"].forEach(id=>$(id).addEventListener("change",show));
+document.querySelectorAll("#g-calc [data-set]").forEach(el=>el.addEventListener("click",()=>{
+ const [w,o]=el.dataset.set.split(",");$("width").value=w;$("out").value=o;show();
+}));
+show();
+})();
+</script>
+{% endraw %}
