@@ -24,7 +24,7 @@ reading_time: "约 4 分钟"
 
 旧路径 1 被剪掉了。新路径 0 和 1 从同一个状态出发。如果两者共用一块可写的状态矩阵，先处理 A 就会改掉 B 的起点。**B 应该看到的是父路径 2 的历史，里面没有 A。**
 
-在 Transformers v5.3.0 中，[Beam Search 循环](https://github.com/huggingface/transformers/blob/v5.3.0/src/transformers/generation/utils.py#L3052-L3058) 把父束索引传给 [Qwen3.5 的 `reorder_cache`](https://github.com/huggingface/transformers/blob/v5.3.0/src/transformers/models/qwen3_5/modeling_qwen3_5.py#L107-L119)。除了普通注意力层的 KV Cache，GDN 还要按同一组索引重排短卷积历史 `conv_states` 和递归矩阵 `recurrent_states`。用 `index_select` 取出两份旧路径 2 的状态很直观，代价是每次分叉都要搬矩阵。
+在 Transformers v5.3.0 中，[Beam Search 循环](https://github.com/huggingface/transformers/blob/v5.3.0/src/transformers/generation/utils.py#L3338-L3344) 把父束索引传给 [Qwen3.5 的 `reorder_cache`](https://github.com/huggingface/transformers/blob/v5.3.0/src/transformers/models/qwen3_5/modeling_qwen3_5.py#L118-L131)。除了普通注意力层的 KV Cache，GDN 还要按同一组索引重排短卷积历史 `conv_states` 和递归矩阵 `recurrent_states`。用 `index_select` 取出两份旧路径 2 的状态很直观，代价是每次分叉都要搬矩阵。
 
 ## 2. OneLA 只记录分叉后的变化
 
@@ -62,4 +62,11 @@ OneLA 追加的记录会随解码步数增长，剪枝后也会留下用不到�
 
 如果在 vLLM-GR 里验证这条路径，我会先保留 `[2, 2, 0]` 这个小用例。让 A 和 B 分别从父路径 2 单独跑一步，再和批量分叉后的 logits 对齐。验证通过后，再把 Beam Width 拉到 128 和 256，分别量状态搬运、GDN 前向和完整请求的耗时。
 
-想继续读实现，可以从 [NVIDIA 的 ReplaySSM 博客](https://developer.nvidia.com/blog/replayssm-rethinking-state-storage-for-faster-hybrid-model-decoding/) 和 [vLLM 的 GDN ReplaySSM 内核](https://docs.vllm.ai/en/latest/api/vllm/model_executor/layers/mamba/ops/gdn_replayssm/) 入手，重点看如何用重放减少矩阵读写。OneLA 在此类思路上进一步利用了同一请求内多条候选共享前缀的特点。
+## 5. 延伸阅读与代码
+
+沿着 `[2, 2, 0]` 这个例子读源码，可以先问一个问题：A 和 B 继承了同一段历史，分叉时到底要复制什么？
+
+- **完整复制。** 对照 [GDN 原论文](https://arxiv.org/abs/2412.06464)里的状态更新公式，从 Transformers 的 [Beam Search 循环](https://github.com/huggingface/transformers/blob/v5.3.0/src/transformers/generation/utils.py#L3338-L3344) 跟到 [Qwen3.5 的 `reorder_cache`](https://github.com/huggingface/transformers/blob/v5.3.0/src/transformers/models/qwen3_5/modeling_qwen3_5.py#L118-L131)，看 `index_select` 如何为 A 和 B 分别取出父束 2 的状态。
+- **重放短后缀。** [vLLM-GR RFC #1095](https://github.com/vllm-project/vllm-gr/issues/1095) 提议每个请求只保存一份预填充状态，再按各条路径的后缀重算。这样省去了分叉时的矩阵复制，代价是 SID 越长，重复计算越多。
+- **重放增量更新。** [ReplaySSM 论文](https://arxiv.org/abs/2610.13778)和 [NVIDIA 技术博客](https://developer.nvidia.com/blog/replayssm-rethinking-state-storage-for-faster-hybrid-model-decoding/)解释了如何减少矩阵读写。对照[标准解码的 Triton 内核](https://github.com/Johnny-Liou/ReplaySSM/blob/main/vllm/third_party/flash_linear_attention/ops/fused_recurrent_replayssm.py#L90-L110)和 [vLLM 的投机解码实现](https://docs.vllm.ai/en/latest/api/vllm/model_executor/layers/mamba/ops/gdn_replayssm/)，可以看到两种解码方式如何利用缓存的更新记录。
+- **在分支间共享历史。** 结合 [OneLA 中文解读](https://www.paper-archivist.com/reading/2026/onela-scaling-linear-attention-decoding-to-large-beams-in-ge/)和 [StateCake 图 10](https://arxiv.org/html/2612.14411v1#S6.SS4)，追踪 A 被剪掉后，哪些记录仍被 B 引用，哪些可以回收。如果候选树已经给定，还可以看 [TreeWY](https://arxiv.org/abs/2608.20961) 如何并行验证整棵草稿树。
