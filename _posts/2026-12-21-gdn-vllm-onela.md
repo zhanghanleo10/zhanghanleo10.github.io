@@ -420,93 +420,120 @@ $$
 
 ### 3.1 Prefill vs Decode：完全不同的计算形态（彻底讲透，不堆黑话）
 
-虽然 Prefill 和 Decode 算的是**同一个 GDN 公式**，但在 GPU 上跑起来完全是两个世界：
-- **Prefill（读 Prompt）**：一次性给你 5,000 个 token，可以打包成大矩阵乘（**GEMM**），GPU 算力吃满，飞快；
-- **Decode（逐字生成）**：每步每条序列只新来 1 个 token，只能做矩阵乘向量（**GEMV**），几乎全在搬运显存，极慢。
-
-先看全景示意图，下面我们把图里每一步都用大白话掰开揉碎讲清楚：
+Prefill 和 Decode 用同一条 GDN 更新公式。Prefill 可以把一整块 token 的计算合并成矩阵乘法（GEMM），常规 Decode 每条序列每步只有一个新 token，主要做矩阵乘向量（GEMV）。
 
 [![vLLM 中 GDN 的 Prefill vs Decode 执行核对比](/assets/images/gdn-vllm-onela/fig_vllm_prefill_vs_decode.svg)](/assets/images/gdn-vllm-onela/fig_vllm_prefill_vs_decode.svg)
 
-*vLLM 中 GDN 的 Prefill vs Decode 执行核对比（点击可查看原尺寸 SVG）*
+*点击查看原图。图中 Prefill 的状态按正文的 $$S^\top$$ 排列，Stage 4 更新状态时的 $$K_c$$ 已按每次写入到块尾的衰减加权。*
 
 ---
 
 #### ① Prefill 阶段（`chunk_gated_delta_rule`）：怎么把“死串行”变成“大矩阵并行”？
 
-##### 先看核心难题：为什么不能直接按公式算？
-GDN 公式表面上看是**强依赖、死串行**的：要算第 2 个 token 的纠偏量 $$\delta_2 = \beta_2(v_2 - S_1 k_2)$$，必须等第 1 个 token 把整张矩阵 $$S_1$$ 改完；算第 5,000 个必须等第 4,999 个改完。
-如果老老实实串行循环 5,000 次，每次只用 1 个 token 去乘 128×128 矩阵（GEMV），GPU 上成百上千个 TensorCore 全在摸鱼，Prefill 会慢到没法用。
+Prefill 时，这一层可以提前算好整段 Prompt 的 $$Q,K,V,\alpha,\beta$$。每 64 个 token 组成一块（Chunk）。怎样让**块内所有 token 都只读同一个入口状态 $$S_0$$**？难点在于第 2 个 token 查到的旧值里，已经包含第 1 个 token 的写入。
 
-##### 破局的核心技巧：2 步手算，自己推出“分块解耦（WY 表示）”！
-别被论文里的“WY 表示、Householder 变换”吓到，其实拿 **2 个连续 token** 展开两行，你一眼就能看出门道！
+##### 消掉了中间状态，为什么还得等上一个 token？
 
-假设把每 64 个连续 token 划成一个小组（叫一个 **Chunk**），进入小组前的历史状态是 $$S_0$$（为了最直观，先忽略衰减 $$\alpha$$，只看前 2 步）：
-- **第 1 步**：
+先令 $$\alpha_i=1$$。如果每个 token 都直接查 $$S_0$$，得到的初始纠偏量是 $$r_i=\beta_i(v_i-S_0k_i)$$。把 $$S_1=S_0+\delta_1k_1^\top$$ 代入第 2 步，看看它和真实纠偏量差多少。
 
-  $$
-  \delta_1 = \beta_1(v_1 - S_0 k_1), \qquad S_1 = S_0 + \delta_1 k_1^\top
-  $$
+$$
+\begin{aligned}
+\delta_1 &= r_1 \\
+\delta_2 &= \beta_2\big(v_2-(S_0+\delta_1k_1^\top)k_2\big) \\
+         &= r_2-\underbrace{\beta_2(k_1^\top k_2)}_{a}\delta_1
+\end{aligned}
+$$
 
-  看：$$\delta_1$$ 只依赖小组入口的 $$S_0$$。
-- **第 2 步**：原本要用到“第 1 步改完后的大矩阵 $$S_1$$”：$$\delta_2 = \beta_2(v_2 - S_1 k_2)$$。
-  现在把 $$S_1 = S_0 + \delta_1 k_1^\top$$ **直接代进去展开**：
+中间状态 $$S_1$$ 消掉了，但 $$\delta_2$$ 还依赖 $$\delta_1$$。继续展开第 3 步，令 $$b=\beta_3(k_1^\top k_3)$$、$$c=\beta_3(k_2^\top k_3)$$，把前两步的结果都代进去。
 
-  $$
-  \delta_2 = \beta_2\big(v_2 - (S_0 + \delta_1 k_1^\top) k_2\big) = \beta_2 v_2 - \beta_2 S_0 k_2 - \underbrace{\beta_2(k_1^\top k_2)}_{\text{1 个标量！}}\,\delta_1
-  $$
+$$
+\begin{aligned}
+\delta_3 &= r_3-b\delta_1-c\delta_2\\
+         &= r_3-br_1-c(r_2-ar_1)\\
+         &= r_3-cr_2+(ca-b)r_1
+\end{aligned}
+$$
 
-**盯紧上面这行，奇迹发生了！**
-1. **庞大的中间矩阵 $$S_1$$ 被彻底消掉了！** 第 2 步不再需要等第 1 步把 $$128\times 128$$ 矩阵 $$S_1$$ 算出来；
-2. 移个项，把第 1 步和第 2 步写成二元一次方程组：
+**为什么是 $$ca-b$$？** 第 1 步的写入直接影响第 3 步，贡献 $$-b$$。它还会改变第 2 步的纠偏量，再由第 2 步影响第 3 步，贡献 $$(-c)(-a)=ca$$。两条路径合起来，第 3 步就能直接用 $$r_1,r_2,r_3$$ 算出结果。
 
-   $$
-   \begin{cases}
-   \delta_1 = \beta_1 v_1 - \beta_1 S_0 k_1 \\
-   \delta_2 + \big[\beta_2(k_1^\top k_2)\big]\,\delta_1 = \beta_2 v_2 - \beta_2 S_0 k_2
-   \end{cases}
-   $$
+把每个 token 的向量写成一行。矩阵 $$T$$ 的系数只依赖 Key 和 $$\beta$$，三个 $$r_i$$ 又能同时算出，所以一次矩阵乘法就能得到全部纠偏量。
 
-   左边括号里的 $$\beta_2(k_1^\top k_2)$$ 物理含义非常直白：**“第 1 步刚往矩阵里写进去的东西，对第 2 步查旧值造成的干扰有多大”**！
-3. **推广到 64 个 token 的 Chunk**：
-   - 小组里 64 个 token 彼此之间的连锁干扰，构成一个很小的 **$$64\times 64$$ 下三角系数矩阵 $$A$$**（因为第 $$j$$ 步只能干扰它**后面**的第 $$i$$ 步，所以上三角全是 0）；
-   - 给这个 64 元一次方程组**求个逆矩阵 $$T = (I+A)^{-1}$$**，就相当于**一口气把小组内 64 步错综复杂的“你依赖我、我依赖你”全部解开！**
-   - 解开之后，小组中间的 63 张大矩阵 $$S_1, S_2, \dots, S_{63}$$ **统统不用算了**，整个小组 64 个 token 可以直接打包成一个 `[64 × 128]` 的大矩阵，一次性喂给 TensorCore 做 GEMM！
+$$
+\underbrace{\begin{bmatrix}
+\delta_1^\top\\\delta_2^\top\\\delta_3^\top
+\end{bmatrix}}_{\Delta}
+=
+\underbrace{\begin{bmatrix}
+1&0&0\\-a&1&0\\ca-b&-c&1
+\end{bmatrix}}_{T}
+\underbrace{\begin{bmatrix}
+r_1^\top\\r_2^\top\\r_3^\top
+\end{bmatrix}}_{R}
+$$
 
-> 这就是所谓的 **WY 表示（WY Representation）**——名字听着玄乎，本质就是 **“提前解开块内 64 步的互相干扰方程组，把 63 个中间大矩阵全部消掉，让 64 个 token 合并成一次大矩阵乘”**。
+##### 64 个 token 怎么一起算？U 和 W 从哪来？
 
-##### 看懂了原理，再按顺序看 vLLM Prefill 的 5 个真实步骤（大白话对照）
-假设 Prompt 长 5,000 token，按每组 64 个切成 **79 个小组（Chunk）**：
+推广到第 $$i$$ 步，把前面每次写入对当前读数的影响移到左边，就得到一个下三角方程组。
 
-1. **第 1 步：算小组内的“累计打折表”（vLLM 算子：`chunk_local_cumsum`）**
-   - 组内每个 token 都会把前面的记忆打个折（乘 $$\alpha_t$$），连乘 64 次既慢又容易小到精度丢失。
-   - 前面 `fused_gdn_gating` 提前输出了对数 $$g_t = \ln \alpha_t$$，所以这里只要在每组内做**加法前缀和**（算完再取 $$\exp$$ 就是累计打折率）。**79 个小组同时并行算**，眨眼就完。
+$$
+\delta_i+\sum_{j<i}\underbrace{\beta_i(k_i^\top k_j)}_{A_{ij}}\delta_j=r_i
+\quad\Longrightarrow\quad (I+A)\Delta=R
+$$
 
-2. **第 2 步：算组内互相干扰 + 解 64 元方程组（`chunk_scaled_dot_kkt` + `solve_tril`）**
-   - 先算每组内 64 个 Key 两两之间的相似度 $$K_c K_c^\top$$，得到刚才说的 $$64\times 64$$ 下三角“干扰表” $$A$$；
-   - 再对 $$(I+A)$$ 求逆得到解耦矩阵 $$T = (I+A)^{-1}$$。因为只是 $$64\times 64$$ 的小矩阵，**79 组全部独立并行**，在 GPU 片上高速缓存里几微秒就解完。
+令 $$B=\operatorname{diag}(\beta)$$。用 $$KK^\top$$ 一次算出块内所有 Key 的内积，只保留严格下三角，因为纠偏时只能读到之前的写入。
 
-3. **第 3 步：提前打包小组的“净输入”和“历史受影响系数”（`recompute_w_u_fwd`）**
-   - 用刚解出来的 $$T$$，提前算出两个 `[64 × 128]` 的打包矩阵（全都是组内并行 GEMM）：
-     - **$$U_c$$（组内纯新料）**：假设进入小组前脑子一片空白（$$S_0=0$$），这 64 步各自该写的净内容；
-     - **$$W_c$$（历史影响权重）**：如果进入小组前带着历史记忆 $$S_{c-1}$$，它会对这 64 步造成多少影响。
-   - **好处**：这一步完全不需要等前面小组算完，**79 组照样全部并行算完**！
+$$
+A=\operatorname{tril}(BKK^\top,-1),\qquad T=(I+A)^{-1}
+$$
 
-4. **第 4 步：跨小组接力传状态（`chunk_gated_delta_rule_fwd_h`）**
-   - 这是整个 Prefill 里**唯一需要按顺序“第 1 组 → 第 2 组 → … → 第 79 组”接力跑的步骤**。
-   - 但接力次数从 **5,000 次暴降到了 79 次**！而且每接力 1 组，只需要做 **2 次大矩阵乘（GEMM）**：
-     - ① 拿上一组传过来的历史矩阵 $$S_{c-1}$$，一口气扣掉它对本组 64 步的影响，得到本组 64 步**真正的净纠偏量**：$$V_{\text{new}} = U_c - W_c \cdot S_{c-1}$$（`[64×128] × [128×128]`，**1 份状态服务 64 个 token！**）；
-     - ② 把这 64 步的净增量一次性打包加进状态矩阵，得到本组出口的新状态：$$S_c = \gamma_c S_{c-1} + K_c^\top \cdot V_{\text{new}}$$（`[128×64] × [64×128]`），传给下一组！
-   - 跑到第 79 组结束，把最终的 $$S_{\text{final}}$$ 存进显存池，交给后面的 Decode 当起点。
+求出 $$64\times64$$ 的矩阵 $$T$$，就完成了整块的代入消元。把 $$r_i$$ 按行写成 $$R=B(V-KS_0^\top)$$，再用分配律把入口状态单独提出来。
 
-5. **第 5 步：79 组再次全并行，算出每个 token 的最终输出（`chunk_fwd_o`）**
-   - 到这里，每组的入口历史状态 $$S_{c-1}$$ 和组内 64 步的净纠偏量 $$V_{\text{new}}$$ 全都在手了！79 组一起开工，每个 token 的输出拆成**两笔大矩阵乘**相加：
-     - **第一笔（查历史大盘）**：组内 64 个查询 $$Q_c$$ 一起乘入口状态 $$S_{c-1}$$（`[64×128] × [128×128]` GEMM）；
-     - **第二笔（查组内新鲜记忆）**：组内 64 个查询 $$Q_c$$ 和组内前面几步的 Key、$$V_{\text{new}}$$ 做一次小型局部 Attention（`[64×64] × [64×128]` GEMM，长得和 FlashAttention 块内计算几乎一模一样！）。
+$$
+\begin{aligned}
+\Delta &= TR = TB(V-KS_0^\top)\\
+       &= \underbrace{TBV}_{U}
+          -\underbrace{TBK}_{W}S_0^\top
+\end{aligned}
+$$
 
-> **深度提示**：**给后面 OneLA 埋一个“顿悟级”伏笔**：
-> 请记住第 5 步这个拆分——**输出 = “查入口大状态 $$S$$” + “查后面这几步的净纠偏记录 $$V_{\text{new}}$$”**！
-> 后面第 6 节你会看到：**OneLA 干的事本质上就是把 Prefill 的第 5 步搬到了大 Beam Decode 里**：把整个长 Prompt 当成一个已经算完的超大组（只留 1 份 $$S_{ctx}$$），把 3～7 个短 Decode 后缀当作“组内新鲜记忆”（只存每步的 $$\delta_t$$，其实就是这里的 $$V_{\text{new}}$$）！
+这就是分块计算用到的 WY 表示。令 $$S_0=0$$，就能看出 **$$U$$ 是空状态下整块的纠偏量**。有历史记忆时，再用 **$$W$$ 算出每一行要扣除的历史贡献**。由于 $$U,W$$ 都与 $$S_0$$ 无关，各块可以并行预计算。等入口状态传来，用一次 `[64×128] × [128×128]` 的 GEMM 就能得到整块的 $$\Delta$$（图中的 $$V_{\text{new}}$$）。
+
+##### 加回衰减，哪些计算还要串行？
+
+令 $$p_i=\prod_{t=1}^{i}\alpha_t$$。到第 $$i$$ 步，入口记忆剩下 $$p_i$$ 倍，第 $$j$$ 步的写入剩下 $$D_{ij}=p_i/p_j$$ 倍（$$j\le i$$）。给 $$A_{ij}$$ 乘上 $$D_{ij}$$ 后重新求 $$T$$，同样可以把入口状态提出来。
+
+$$
+\Delta=\underbrace{TBV}_{U}
+-\underbrace{TB\operatorname{diag}(p)K}_{W}S_0^\top
+=U-WS_0^\top
+$$
+
+下面按图中 5 步写出 [vLLM 分块计算](https://github.com/vllm-project/vllm/blob/f2f9edcac30d128bc090a3c032e4ba125716a641/vllm/third_party/flash_linear_attention/ops/chunk.py#L39-L86)的单头伪代码。$$Q$$ 已按第 2.2 节缩放，`solve_tril(A)` 隐含单位对角线。
+
+```python
+for c in parallel(chunks):                  # ①–③ 各块独立预计算
+    g = cumsum(c.log_alpha)
+    c.p = exp(g)[:, None]
+    c.D = causal_exp(g[:, None] - g[None, :])  # 下三角含对角取 exp，其余为 0
+    b = c.beta[:, None]
+    A = tril(b * c.D * (c.K @ c.K.T), -1)
+    T = solve_tril(A)
+    c.U = T @ (b * c.V)
+    c.W = T @ (b * c.p * c.K)
+
+S = S0
+for c in chunks:                            # ④ 按块传递状态
+    c.H = S
+    c.delta = c.U - c.W @ c.H.T
+    K_end = c.D[-1, :, None] * c.K          # 每次写入衰减到块尾
+    S = c.p[-1] * c.H + c.delta.T @ K_end
+
+for c in parallel(chunks):                  # ⑤ 各块并行读出，含当前写入
+    local = c.D * (c.Q @ c.K.T)
+    c.O = (c.p * c.Q) @ c.H.T + local @ c.delta
+```
+
+5,000 个 token 分成 79 块后，每个头的状态递推从 **5,000 步缩短到 79 步**。块内的多次外积求和合并为一次 `c.delta.T @ K_end`，不用构造中间状态矩阵。最后一行把输出拆成了**读取入口记忆 + 回放块内写入**。第 6 节的 OneLA 也用这个思路，从共享的 $$S_{\text{ctx}}$$ 读出历史，再回放各条 Beam 的短后缀。
 
 ---
 
