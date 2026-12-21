@@ -159,6 +159,26 @@ $$
 S_t = \alpha_t S_{t-1} + \underbrace{\beta_t \big(v_t - \alpha_t S_{t-1} k_t\big)}_{\delta_t}\, k_t^\top,\qquad o_t = S_t q_t
 $$
 
+**有了 Delta Rule，为什么还要衰减？** 假设用户从打篮球转向登山，代表篮球的 $$k_j$$ 与代表登山的 $$k_t$$ 正交。用 $$k_j$$ 读回更新后的状态，纠偏项恰好为零。
+
+$$
+S_t k_j = \alpha_t S_{t-1} k_j + \delta_t \underbrace{(k_t^\top k_j)}_{0}
+= \alpha_t S_{t-1} k_j
+$$
+
+只要后续的 Key 都与 $$k_j$$ 正交，DeltaNet（$$\alpha_t=1$$）就会一直保留这条旧记忆。若每步取 $$\alpha_t=0.8$$，十步后它只剩原来的 $$0.8^{10}\approx 11\%$$。
+
+**为什么算差值时，旧值也要乘 $$\alpha_t$$？** 因为更新从衰减后的读数 $$u=\alpha_t S_{t-1}k_t$$ 开始。用归一化的 $$k_t$$ 读回更新后的状态，可以验证这一点。
+
+$$
+\begin{aligned}
+S_t k_t &= u + \beta_t (v_t-u)\underbrace{(k_t^\top k_t)}_{1} \\
+        &= (1-\beta_t)u + \beta_t v_t
+\end{aligned}
+$$
+
+以完全覆盖（$$\beta_t=1$$）为例，旧值从 10 衰减到 8，要写入 20，就得补上 $$20-8=12$$。如果仍按衰减前的 10 算差值，最终只能读出 $$8+(20-10)=18$$。
+
 | 符号 | 维度（单头） | 含义（对照 KV Cache 理解） |
 |---|---|---|
 | $$S_{t-1}, S_t$$ | $$d_v \times d_k$$ | 固定大小的递归状态矩阵（替代随 $$L$$ 增长的 KV Cache） |
