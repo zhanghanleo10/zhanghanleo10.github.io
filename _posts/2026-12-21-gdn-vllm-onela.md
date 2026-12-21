@@ -321,6 +321,32 @@ flowchart TD
   - 从上表一眼可见：**SSM State 体积是 Conv State 的 28 倍**，且每步原地稠密覆写整张 1 MiB 矩阵，是把显存容量和 HBM 带宽彻底打穿的绝对主角；
   - 而 Conv State 不仅小（36 KiB），而且本身是只保存最近 3 步的滑动窗口，在工程落地时直接按父索引拷贝或回溯 3 步即可，几乎不构成主要瓶颈。
 
+#### 从 Qwen3.5-0.8B 到 35B-A3B，GVA 如何影响 OneLA？
+
+两款模型都按 **3 层 GDN + 1 层 FullAttn** 循环。35B-A3B 把 Dense FFN 换成 MoE，每个 token 激活约 3B 参数。对 OneLA 来说，关键变化在 GDN 的头数。
+
+| 文本解码器 | [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B#model-overview) | [Qwen3.5-35B-A3B](https://huggingface.co/Qwen/Qwen3.5-35B-A3B#model-overview) |
+|---|---|---|
+| 总层数（GDN + FullAttn） | 24（18 + 6） | 40（30 + 10） |
+| 隐藏维度 | 1024 | 2048 |
+| 每层 FFN | Dense，中间维度 3584 | MoE，256 选 8 + 1 个共享专家，每个专家中间维度 512 |
+| FullAttn 的 Q / KV 头数（每头 256 维） | 8 / 2 | 16 / 2 |
+| GDN 的 QK / V 头数（每头 128 维） | 16 / 16 | **16 / 32** |
+| 单层单 Beam 的完整 GDN 状态矩阵（FP32） | 1 MiB | 2 MiB |
+| 单层单 Beam 每步的 GTR（估算） | 8,224 B | 12,352 B |
+
+**为什么单层状态翻倍，每条记录只增约 50%？** 35B-A3B 的 GDN 采用 [Grouped Value Attention（GVA）](https://github.com/huggingface/transformers/blob/main/src/transformers/models/qwen3_5_moe/modeling_qwen3_5_moe.py#L459-L465)，每两个 V 头共用一组 Q、K。每个 V 头都有独立的 $$S$$，所以状态矩阵从 16 张增至 32 张。[OneLA 的更新记录（GTR）](#61-压缩精准落盘-s_ctx--把-1-mib-状态改写成-8-kib-的-gtr压缩-1275)按 V 头保存 $$\alpha,\delta$$，按 K 头保存 $$k$$。三个字段都用 BF16 时，每条记录只需存 16 份 $$k$$，比按 V 头复制省 4 KiB。
+
+$$
+2\big[\underbrace{32(1+128)}_{\text{每个 V 头的 }\alpha,\delta}
++ \underbrace{16\times128}_{\text{共享的 }k}\big]
+=12{,}352\ \text{B}
+$$
+
+**[投影回放](#62-压缩投影回放projection-replay-把矩阵重放压缩成-2-个向量)时还能复用什么？** 对同一 Beam 的同一条历史记录，同组两个 V 头可以复用 $$k_j^\top q_t$$ 和 $$k_j^\top k_t$$ 两个点积结果。由于状态不同，两个头仍需各自更新投影向量 $$u_q,u_k$$。
+
+容量估算忽略对齐和索引开销，点积复用取决于内核实现。[OneLA 论文的整模评测](https://arxiv.org/html/2609.12399v1#S4.SS1)仅覆盖 0.8B。
+
 ### 2.3 两大前置算子详解：Causal Conv1d 与 `fused_gdn_gating`
 
 [![Causal Conv1d 与 fused_gdn_gating 计算示意图](/assets/images/gdn-vllm-onela/fig_conv1d_and_gating.svg)](/assets/images/gdn-vllm-onela/fig_conv1d_and_gating.svg)
