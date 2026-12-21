@@ -246,12 +246,18 @@ flowchart TD
 - **2024 年 WY 表示破局（NeurIPS 2024）**：FLA 库作者 Songlin Yang 等人引入数值线性代数里的 **WY Representation**，把一个 Chunk（如 64 个 token）内连乘的多个 Householder 变换合并成纯矩阵乘（GEMM）——这正是 vLLM Prefill 内核 **`chunk_gated_delta_rule`** 的底层来源！
 - **2025 年大一统（ICLR 2025）**：把 Mamba-2 的全局衰减 $$\alpha_t$$ 和 DeltaNet 的精准擦写 $$\beta_t$$ 合体为 **Gated DeltaNet**，随后落地到 Qwen3-Next / Qwen3.5，并引出了大 Beam 推荐下的 **OneLA**。
 
-> **核心要点**：**先盯紧这个结构伏笔（后面 OneLA 全部建立在这句话上）**：
-> 看上面 GDN 的公式，无论 $$S_{t-1}$$ 这张矩阵有多大，当前 token $$t$$ 的计算**只在两个地方碰到了 $$S_{t-1}$$**——
-> 1. $$S_{t-1} k_t$$（为了算纠偏量）
-> 2. $$S_{t-1} q_t$$（把 $$S_t$$ 展开进 $$o_t = S_t q_t$$ 后就会出现）
->
-> 换句话说，GDN 每步**只需要旧状态在 $$k_t$$ 和 $$q_t$$ 两个方向上的投影向量**，并不需要整张矩阵！
+**为什么算当前 token 只需要两个投影向量？** 把状态更新式代入 $$o_t=S_t q_t$$，先算点积 $$k_t^\top q_t$$，就能直接得到输出，无需构造新矩阵 $$S_t$$。
+
+$$
+\begin{aligned}
+\delta_t &= \beta_t\big(v_t-\alpha_t\underbrace{(S_{t-1}k_t)}_{u_k}\big) \\
+o_t &= (\alpha_t S_{t-1}+\delta_t k_t^\top)q_t \\
+    &= \alpha_t\underbrace{(S_{t-1}q_t)}_{u_q}
+       +\delta_t\underbrace{(k_t^\top q_t)}_{\text{标量}}
+\end{aligned}
+$$
+
+这里的“投影”就是用旧状态矩阵乘一个向量。用 $$u_k$$ 算出纠偏量 $$\delta_t$$，再把 $$u_q$$ 乘以衰减系数，加上这次写入对查询的贡献，就得到了输出。**这两个向量只够算当前一步。** [第 6.2 节](#62-压缩投影回放projection-replay-把矩阵重放压缩成-2-个向量)用第 3 个 token 演示 OneLA 如何从共享状态和更新记录算出本步的投影。
 
 ### 2.2 Qwen3.5-0.8B 宏观结构与 GDN 层完整数据流
 
@@ -736,41 +742,44 @@ $$
 
 ### 6.2 压缩②：投影回放（Projection Replay）—— 把矩阵重放压缩成 2 个向量！
 
-有了 $$S_{ctx}$$ 和一串 GTR $$r_0, \dots, r_{t-1}$$，到第 $$t$$ 步时，我们**绝对不能**按上面展开式把 $$128\times 128$$ 矩阵 $$S_{t-1}$$ 重新拼出来！
+第 2.1 节说明了本步只需 $$S_{t-1}k_t$$ 和 $$S_{t-1}q_t$$。现在只有共享状态 $$S_{ctx}$$ 和当前 Beam 的历史记录 $$r_0,\dots,r_{t-1}$$，怎样直接算出这两个向量？
 
 #### 一步步代数推导（仅 3 行，严格等价、零近似！）
-1. **第 1 步（观察本步到底需要 $$S_{t-1}$$ 的什么）**：
-   把 $$S_t = \alpha_t S_{t-1} + \delta_t k_t^\top$$ 代入输出公式 $$o_t = S_t q_t$$：
 
-   $$
-   \delta_t = \beta_t\Big(v_t - \alpha_t\, \underbrace{S_{t-1} k_t}_{\text{只需这 1 个向量！}}\Big), \qquad o_t = \alpha_t\, \underbrace{S_{t-1} q_t}_{\text{和这 1 个向量！}} +\, \delta_t\,(k_t^\top q_t)
-   $$
+从 $$S_{-1}=S_{ctx}$$ 出发，令 $$x$$ 分别取当前的 $$k_t$$ 和 $$q_t$$。把历史记录 $$r_j$$ 对应的状态更新式右乘 $$x$$，就得到投影回放公式（论文式 3）。
 
-   **结论**：当前第 $$t$$ 步从头到尾只需要两个 $$d_v$$ 维向量——**$$S_{t-1} q_t$$（查询投影）** 和 **$$S_{t-1} k_t$$（键投影）**，根本不需要整张 $$d_v \times d_k$$ 矩阵 $$S_{t-1}$$！
+$$
+\begin{aligned}
+u^{(j)}(x) &= S_j x \\
+           &= (\alpha_j S_{j-1}+\delta_j k_j^\top)x \\
+           &= \alpha_j u^{(j-1)}(x)+\delta_j\underbrace{(k_j^\top x)}_{\text{标量}}
+\end{aligned}
+$$
 
-2. **第 2 步（把状态转移式两边直接右乘 $$q_t$$ 和 $$k_t$$）**：
-   对任意历史深度 $$j \in \{0, \dots, t-1\}$$，在 $$S_j = \alpha_j S_{j-1} + \delta_j k_j^\top$$ 两边同时右乘当前步的 $$q_t$$，**利用结合律先把 $$(k_j^\top q_t)$$ 括成 1 个标量**：
+每条记录只需对两个向量分别做一次点积和向量更新，无需重建 $$S_j$$。
 
-   $$
-   \underbrace{S_j q_t}_{u_q^{(j)}} = \alpha_j\, \underbrace{(S_{j-1} q_t)}_{u_q^{(j-1)}} + \delta_j\, \underbrace{(k_j^\top q_t)}_{\text{仅 1 个标量点积！}}
-   $$
+#### 第 3 个 token 来了，怎么增量回放？
 
-   同理右乘 $$k_t$$，定义两个极小的 $$d_v$$ 维向量累加器 $$u_q^{(j)} \equiv S_j q_t$$、$$u_k^{(j)} \equiv S_j k_t$$，即得 **投影回放公式（论文式 3）**：
+本节从 0 编号。**处理第 3 个后缀 token 时（$$t=2$$），固定本步的 $$k_2,q_2$$，沿当前 Beam 的祖先路径依次回放 $$r_0,r_1$$。** 下面的三行对 $$x=k_2$$ 和 $$x=q_2$$ 各算一遍。
 
-   $$
-   u_q^{(-1)} = S_{ctx} q_t, \qquad u_q^{(j)} = \alpha_j\, u_q^{(j-1)} + \delta_j\,(k_j^\top q_t), \qquad 0 \le j < t
-   $$
+$$
+\begin{aligned}
+\text{共享前缀}\quad u^{(-1)}(x)&=S_{ctx}x \\
+\text{回放 }r_0\quad u^{(0)}(x)&=\alpha_0 u^{(-1)}(x)+\delta_0(k_0^\top x)=S_0x \\
+\text{回放 }r_1\quad u^{(1)}(x)&=\alpha_1 u^{(0)}(x)+\delta_1(k_1^\top x)=S_1x
+\end{aligned}
+$$
 
-   $$
-   u_k^{(-1)} = S_{ctx} k_t, \qquad u_k^{(j)} = \alpha_j\, u_k^{(j-1)} + \delta_j\,(k_j^\top k_t), \qquad 0 \le j < t
-   $$
+两轮回放就得到了 $$u_k^{(1)}=u^{(1)}(k_2)=S_1k_2$$ 和 $$u_q^{(1)}=u^{(1)}(q_2)=S_1q_2$$。代回论文式 4 即可算出纠偏量和输出。
 
-3. **第 3 步（回放结束直接出结果，论文式 4）**：
-   循环跑完 $$j = 0 \dots t-1$$ 后，$$u_q^{(t-1)}$$ 就是精确的 $$S_{t-1} q_t$$，$$u_k^{(t-1)}$$ 就是精确的 $$S_{t-1} k_t$$，直接算出当前步的新 GTR 核心 $$\delta_t$$ 和层输出 $$o_t$$：
+$$
+\begin{aligned}
+\delta_2 &= \beta_2(v_2-\alpha_2 u_k^{(1)}) \\
+o_2 &= \alpha_2 u_q^{(1)}+\delta_2(k_2^\top q_2)
+\end{aligned}
+$$
 
-   $$
-   \delta_t = \beta_t\big(v_t - \alpha_t\, u_k^{(t-1)}\big), \qquad o_t = \alpha_t\, u_q^{(t-1)} + \delta_t\,(k_t^\top q_t)
-   $$
+**本步只需追加一条记录 $$r_2=(\alpha_2,\delta_2,k_2)$$。** 下一步的 $$k_3,q_3$$ 变了，不能直接沿用这两个投影。OneLA 会用新方向重新查询 $$S_{ctx}$$，再依次回放 $$r_0,r_1,r_2$$。
 
 [![投影回放 vs 重建矩阵](/assets/images/gdn-vllm-onela/fig_projection_replay.svg)](/assets/images/gdn-vllm-onela/fig_projection_replay.svg)
 
