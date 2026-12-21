@@ -117,100 +117,95 @@ $$
 
 #### ③ 门控线性注意力（GLA / Mamba-2 思路：加入遗忘门 $$\alpha_t$$）
 
+沿用上面的 4 个 token，记每次写入的外积为 $$M_i=v_i k_i^\top$$。朴素线性注意力只做累加，旧信息不会自动淡出。以 Mamba-2 的标量门控为例，每个头在写入前先把旧状态乘以 $$\alpha_t$$。
+
 $$
-S_t = \alpha_t S_{t-1} + v_t k_t^\top \qquad (\alpha_t \in (0, 1))
+S_t = \alpha_t S_{t-1} + v_t k_t^\top \qquad (0 < \alpha_t < 1)
 $$
 
-- **进步**：每步先把旧记忆乘 $$\alpha_t$$ 整体淡化（衰减），给新信息腾空间。
-- **缺陷**：**只能“一刀切”整体淡化，不能精准修改某条旧记忆**。如果同一个 key $$k_t$$ 对应的值变了，旧值还在里面干扰。
+假设 $$S_0=0$$，每步都保留一半旧状态。把递推式展开到第 4 步，看看每一项还剩多少。
+
+$$
+S_4 = \tfrac18 M_1 + \tfrac14 M_2 + \tfrac12 M_3 + M_4
+$$
+
+第一项 $$M_1$$ 已经减半三次，刚写入的 $$M_4$$ 还没衰减。模型会根据当前输入调整 $$\alpha_t$$，但**同一步里，一个头的所有旧信息都乘同一个系数**。如果只想更新用户的兴趣，又想保留城市信息，怎么办？
 
 #### ④ DeltaNet → Gated DeltaNet（GDN：为什么必须“先查旧值 → 算差值 → 再覆盖”？）
-DeltaNet 引入了经典关联记忆的 **Delta Rule**：写入新 $$(k_t, v_t)$$ 之前，先拿 $$k_t$$ 去查一下旧矩阵里已经存了什么（$$S_{t-1} k_t$$），算出差值（误差），再按学习率 $$\beta_t$$ 精准覆盖。再加上门控衰减 $$\alpha_t$$，就得到了 **Gated DeltaNet（GDN，论文式 1）**：
+
+**为什么要算新旧值的差？** 假设要把鞋码从 42 改成 43，直接加 43 会得到 85。要用加法实现覆盖，只需加上差值 $$43-42=1$$。
+
+先看不带遗忘门的 DeltaNet。用当前的 $$k_t$$ 查询旧状态，读出的 $$S_{t-1}k_t$$ 就是这里的“旧值”。上一个 token 的 $$v_{t-1}$$ 可能对应完全不同的 Key。
+
+沿用外积更新，设要加的向量为 $$x$$。目标是**更新后用同一个 Key 查，恰好读出新值**，即 $$S_t k_t=v_t$$。由于 $$k_t$$ 已归一化，可以直接反推 $$x$$。
 
 $$
-S_t = \underbrace{\alpha_t S_{t-1}}_{\text{① 整体衰减旧状态}} + \underbrace{\beta_t \big(v_t - \alpha_t S_{t-1} k_t\big) k_t^\top}_{\text{② 查旧值→算差值→按学习率 }\beta_t\text{ 精准纠偏}},\qquad o_t = S_t q_t
+\begin{aligned}
+S_t &= S_{t-1} + x k_t^\top \\
+v_t = S_t k_t &= S_{t-1} k_t + x \underbrace{(k_t^\top k_t)}_{1} \\
+\Rightarrow\quad x &= \boxed{v_t - S_{t-1} k_t}
+\end{aligned}
+$$
+
+**旧值已经正确时，差值为零，状态自然保持不变。** 如果只想修正一部分，就用 $$\beta_t$$ 控制写入比例。
+
+$$
+S_t = S_{t-1} + \beta_t (v_t - S_{t-1} k_t) k_t^\top
+$$
+
+再加回遗忘门，先把旧状态衰减到 $$\alpha_t S_{t-1}$$，再计算还差多少，就得到 **Gated DeltaNet（GDN，论文式 1）**。
+
+$$
+S_t = \alpha_t S_{t-1} + \underbrace{\beta_t \big(v_t - \alpha_t S_{t-1} k_t\big)}_{\delta_t}\, k_t^\top,\qquad o_t = S_t q_t
 $$
 
 | 符号 | 维度（单头） | 含义（对照 KV Cache 理解） |
 |---|---|---|
 | $$S_{t-1}, S_t$$ | $$d_v \times d_k$$ | 固定大小的递归状态矩阵（替代随 $$L$$ 增长的 KV Cache） |
-| $$q_t, k_t$$ | $$d_k$$ | Query（查询向量）、Key（写入地址/标签），均做过 L2Norm（$$\lVertk_t\rVert^2=1$$） |
+| $$q_t, k_t$$ | $$d_k$$ | Query（查询向量）、Key（写入地址/标签），均做过 L2Norm（$$\lVert k_t\rVert^2=1$$） |
 | $$v_t$$ | $$d_v$$ | Value（希望写入的新内容） |
 | $$\alpha_t \in (0,1)$$ | 标量 | 状态衰减/遗忘门（由 $$\exp(g_t)$$ 算得） |
 | $$\beta_t \in (0,1)$$ | 标量 | Delta-Rule 写入强度/学习率（由 $$\sigma(b_t)$$ 算得） |
 | $$S_{t-1} k_t$$ | $$d_v$$ | 用 $$k_t$$ 从衰减前的旧状态里“读出的旧值” |
 
-**先搞懂基础：$$k_t$$ 是什么？为什么 $$S_{t-1} k_t$$ 表达的是“旧值”？**
-- **$$k_t$$（Key）的含义**与标准 Attention 完全一致：代表当前 token 的 **“索引键 / 门牌号”**（$$v_t$$ 是要写入的内容，$$q_t$$ 是要查询的问题）。
-- **为什么 $$S_{t-1} k_t$$ 是旧值？** 把历史状态 $$S_{t-1} = \sum_{i=1}^{t-1} v_i k_i^\top$$ 展开，再右乘 $$k_t$$：
+**用一个 2×2 矩阵验证。** 假设第一列记录兴趣，第二列记录城市，对应两个正交的键 $$k_A=[1,0]^\top$$ 和 $$k_B=[0,1]^\top$$。现在要把兴趣从篮球 $$[10,0]^\top$$ 更新为做饭 $$[0,20]^\top$$。直接加新值会读出 $$[10,20]^\top$$。用 DeltaNet 更新，取 $$\beta_t=1$$，加上差值 $$[0,20]^\top-[10,0]^\top=[-10,20]^\top$$ 就能抵消原来的 10。
 
-  $$
-  S_{t-1}\, k_t = \left(\sum_{i=1}^{t-1} v_i k_i^\top\right) k_t = \sum_{i=1}^{t-1} v_i\,\underbrace{(k_i^\top k_t)}_{\text{历史门牌号 } k_i \text{ 与当前 } k_t \text{ 的相似度}}
-  $$
+$$
+S_3 =
+\underbrace{\begin{bmatrix}10&0\\0&5\end{bmatrix}}_{S_2}
++ \begin{bmatrix}-10\\20\end{bmatrix}\begin{bmatrix}1&0\end{bmatrix}
+= \begin{bmatrix}0&0\\20&5\end{bmatrix}
+$$
 
-  - 若历史上第 $$j$$ 步存过同一个 Key（$$k_j = k_t$$，且做过 L2Norm），则 $$k_j^\top k_t = 1$$，旧内容 $$v_j$$ 被原样提取出来；
-  - 若其他历史记录与 $$k_t$$ 正交（$$k_i^\top k_t = 0$$），则自动被过滤。
-  - 因此，**“左乘 $$S$$”（算 $$S \cdot x$$）本质上就是拿 $$x$$ 当键去矩阵 $$S$$ 里做一次 `GET(key)` 查表！**
-- **整个 GDN 公式就是一个标准的数据库 Read-Modify-Write（写前先读）**：
+城市这一列保持不变，因为 $$k_A^\top k_B=0$$。实际的 Key 未必正交，更新一个 Key 也可能影响其他 Key 的读数。从朴素线性注意力的展开式就能看出，旧值是按 Key 的相似度加权的结果。
 
-| 表达式 | Infra 伪代码类比 | 含义 |
-|---|---|---|
-| **$$S_{t-1}\, k_t$$** | `old_v = S.get(key=k_t)` | **写前先读**：拿即将写入的地址 $$k_t$$ 查旧表，看这个位置原来存着啥（旧值） |
-| $$v_t - \alpha_t S_{t-1} k_t$$ | `delta = new_v - decay * old_v` | **算差值**：新值减去衰减后的旧值 |
-| $$S_t = \alpha_t S_{t-1} + \beta_t \cdot \text{delta}\cdot k_t^\top$$ | `S.apply_delta(key=k_t, delta)` | **写回更新**：把差值加回 $$k_t$$ 对应位置，完成覆盖 |
-| **$$o_t = S_t\, q_t$$** | `out = S.get(key=q_t)` | **正式查询**：更新完后，拿当前问题 $$q_t$$ 查新表，得到本层输出 |
+$$
+S_{t-1}k_t = \left(\sum_{i=1}^{t-1} v_i k_i^\top\right) k_t
+= \sum_{i=1}^{t-1}v_i(k_i^\top k_t)
+$$
 
-**为什么必须多这一步“先查旧值、算差值”？一句话核心直觉：**
-> 普通哈希表可以直接 `table[k] = new_v`（硬件覆写内存）；但在线性注意力里，所有 Key 都叠加压缩在同一张矩阵 $$S$$ 里，没有独立地址可覆写，唯一能做的只有矩阵加法 `S += Δ·kᵀ`（即 `+=`）。**想用 `+=` 实现“覆盖写 `=`”，数学上唯一办法就是 `旧值 += (新值 - 旧值)`——所以必须先拿 $$k_t$$ 把旧值 $$S_{t-1}k_t$$ 查出来！**
+**为什么说 $$\beta_t$$ 控制修正幅度？** 把 DeltaNet 的更新式右乘单位向量 $$k_t$$，就能看出读数从旧值向新值移动了多少。
 
-**用 2×2 迷你数字矩阵手算对比（一眼看懂）**：
-设矩阵初始全 0，有两个正交键：**Key A（兴趣）** $$k_A = [1, 0]^\top$$（对应矩阵**第 1 列**），**Key B（城市）** $$k_B = [0, 1]^\top$$（对应矩阵**第 2 列**）：
-1. 写入“兴趣 = 篮球 $$[10, 0]^\top$$”和“城市 = 北京 $$[0, 5]^\top$$”后，状态矩阵为：
+$$
+S_t k_t=(1-\beta_t)S_{t-1}k_t+\beta_t v_t
+$$
 
-   $$
-   S_2 = \begin{bmatrix} 10 & 0 \\ 0 & 5 \end{bmatrix} \qquad (\text{查 Key A: } S_2 k_A = [10, 0]^\top,\ \text{查 Key B: } S_2 k_B = [0, 5]^\top)
-   $$
+例如 $$\beta_t=0.5$$ 时，鞋码的读数就从 42 变成 42.5。这个更新也等价于对误差 $$\mathcal{L}(S)=\tfrac12\lVert S k_t-v_t\rVert^2$$ 做一步梯度下降，步长为 $$\beta_t$$。
 
-2. **现在用户兴趣变了，要把 Key A 从“篮球 $$[10, 0]^\top$$”改成“做饭 $$[0, 20]^\top$$”**：
-   - **❌ 老办法（直接加 $$S_3 = S_2 + v_{\text{做饭}} k_A^\top$$）**：
+$$
+\nabla_S\mathcal{L}(S_{t-1})=(S_{t-1}k_t-v_t)k_t^\top,\qquad
+S_t=S_{t-1}-\beta_t\nabla_S\mathcal{L}(S_{t-1})
+$$
 
-     $$
-     S_3 = \begin{bmatrix} 10 & 0 \\ 0 & 5 \end{bmatrix} + \begin{bmatrix} 0 & 0 \\ 20 & 0 \end{bmatrix} = \begin{bmatrix} \mathbf{10} & 0 \\ \mathbf{20} & 5 \end{bmatrix} \implies S_3 k_A = \begin{bmatrix} \mathbf{10} \\ \mathbf{20} \end{bmatrix} = \text{篮球} + \text{做饭}
-     $$
+**把 GDN 的差值展开**，先减去 $$k_t$$ 方向上部分旧值，再加上同一比例的新值。提取公因子，就得到后面分块计算用到的状态转移矩阵。
 
-     旧的 `10` 没被擦掉，新旧直接混成一团！即使加全局衰减 $$\alpha=0.8$$，旧值仍残留（变成 `8`），还会误伤无辜的第 2 列“北京”（从 `5` 衰成 `4`）。
-   - **✅ Delta-Rule（取 $$\beta = 1$$：先查旧值 $$S_2 k_A = [10, 0]^\top$$ → 算差值 $$[0,20]^\top - [10,0]^\top = [-10, +20]^\top$$ → 再加）**：
-
-     $$
-     S_3 = \begin{bmatrix} 10 & 0 \\ 0 & 5 \end{bmatrix} + \begin{bmatrix} -10 & 0 \\ +20 & 0 \end{bmatrix} = \begin{bmatrix} \mathbf{0} & 0 \\ \mathbf{20} & 5 \end{bmatrix} \implies S_3 k_A = \begin{bmatrix} 0 \\ 20 \end{bmatrix}\ (\text{纯做饭}),\quad S_3 k_B = \begin{bmatrix} 0 \\ 5 \end{bmatrix}\ (\text{北京无损})
-     $$
-
-   - 若 $$\beta_t \in (0, 1)$$，写完立刻用 $$k_t$$ 查询得到 $$S_t k_t = (1-\beta_t)(S_{t-1}k_t) + \beta_t v_t$$（滑动覆盖），且对正交的其他键 $$k_{\text{other}}$$ 完全零影响。
-
-**顺便串联起三个关键设计细节**：
-1. **为什么 $$\beta_t$$ 叫“学习率”？** 把状态矩阵 $$S$$ 看成单层网络参数，定义记忆误差 $$\mathcal{L}(S) = \frac{1}{2}\lVert S k_t - v_t\rVert^2$$，求梯度 $$\nabla_S \mathcal{L} = (S_{t-1}k_t - v_t)k_t^\top$$，做一步在线梯度下降 $$S_t = S_{t-1} - \beta_t \nabla_S \mathcal{L}$$ **一字不差就是 Delta-Rule**——GDN 推理时每读一个 token 都在对自己的状态矩阵做 1 步 Test-Time Training！
-2. **为什么 $$k_t$$ 必须做 L2Norm？** 精准抵消旧值依赖 $$k_t^\top k_t = \lVert k_t\rVert^2 = 1$$；如果 $$\lVert k_t\rVert$$ 很大，$$(1 - \beta_t \lVert k_t\rVert^2)$$ 会失控导致连乘后状态矩阵数值爆炸。
-3. **为什么既要 $$\alpha_t$$ 又要 $$\beta_t$$？** $$\beta_t$$ 是**局部精准覆盖（PUT）**，但碰不到早期写过、以后不再出现的“僵尸 Key”；$$\alpha_t$$ 是**全局自动老化（TTL/GC）**，统一衰减腾出矩阵容量。两者合体才让 GDN 的长序列记忆能力大幅跃升。
-
-**从直觉到公式：3 步代数推出 DeltaNet / GDN**
-把刚才 2×2 的“清掉第 1 列、写新值、保留第 2 列”推广到任意维度（$$\lVert k_t\rVert=1$$），核心工具是**投影矩阵 $$k_t k_t^\top$$**（右乘 $$S_{t-1}$$ 会精准抠出专门响应 $$k_t$$ 的分量，而把其他正交方向清零）：
-1. **精准擦除**：减掉 $$k_t$$ 方向 $$\beta_t$$ 比例的旧值：
-
-   $$
-   S_{\text{erased}} = S_{t-1} - \beta_t\, S_{t-1}(k_t k_t^\top) = S_{t-1}\underbrace{\big(I - \beta_t k_t k_t^\top\big)}_{\text{广义 Householder 擦除矩阵}}
-   $$
-
-2. **写入新值**：往腾出来的 $$k_t$$ 方向填入 $$\beta_t$$ 比例的新值 $$v_t$$：
-
-   $$
-   S_t = S_{\text{erased}} + \beta_t\, v_t k_t^\top = S_{t-1} - \beta_t (S_{t-1} k_t) k_t^\top + \beta_t v_t k_t^\top
-   $$
-
-3. **提取公因子**，得到 DeltaNet 公式；在第一步前给旧矩阵整体打折 $$S_{t-1} \leftarrow \alpha_t S_{t-1}$$，即得 **Gated DeltaNet**：
-
-   $$
-   S_t = \alpha_t S_{t-1}\big(I - \beta_t k_t k_t^\top\big) + \beta_t v_t k_t^\top = \alpha_t S_{t-1} + \beta_t \big(v_t - \alpha_t S_{t-1} k_t\big) k_t^\top
-   $$
+$$
+\begin{aligned}
+S_{\text{erased}} &= \alpha_t S_{t-1} - \beta_t (\alpha_t S_{t-1} k_t) k_t^\top \\
+S_t &= S_{\text{erased}} + \beta_t v_t k_t^\top \\
+    &= \alpha_t S_{t-1}(I-\beta_t k_t k_t^\top) + \beta_t v_t k_t^\top
+\end{aligned}
+$$
 
 **历史演进脉络：为什么 2021 年就有 DeltaNet，直到 2025 年才火起来？（Infra 是关键分水岭）**
 
