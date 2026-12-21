@@ -279,22 +279,63 @@ flowchart TD
     style A1 fill:#dbe7f7,stroke:#3a5a8c
 ```
 
-单层 **GDN** 内部数据流如下（注意它其实有**两份状态**）：
+#### 一个 token 如何走完单层 GDN？
+
+以 0.8B 的单步 Decode 为例，输入 $$x_t$$ 是经过 RMSNorm 的 1024 维向量。从 [vLLM 的两组输入投影](https://github.com/vllm-project/vllm/blob/f2f9edcac30d128bc090a3c032e4ba125716a641/vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py#L1397-L1520) 出发，数据分三路。**只有 Q、K、V 经过短卷积**，$$a,b$$ 控制记忆更新，$$z$$ 直接送到输出端。
 
 ```mermaid
 flowchart TD
-    X["输入 hidden x_t (1024)"] --> P1["in_proj_qkvz → q, k, v, z(输出门)"]
-    X --> P2["in_proj_ba → b, a"]
-    P1 --> CV["Causal Conv1d (kernel=4) + SiLU 【状态① Conv State: 6144×3, BF16 仅 36 KiB】"]
-    CV --> NQ["q, k 做 L2Norm (防止 Delta-rule 特征值爆炸)"]
-    P2 --> GT["fused_gdn_gating α_t = exp(g_t), β_t = σ(b_t)"]
-    NQ --> REC["⭐ Delta-Rule 递推 S_t = α_t S_{t-1} + β_t(v_t - α_t S_{t-1}k_t)k_tᵀ o_t = S_t q_t 【状态② SSM State: 16×128×128, FP32 占 1 MiB】"]
+    X["输入 x_t（1024）"] --> P1["in_proj_qkvz（8192）"]
+    X --> P2["in_proj_ba（32）"]
+    P1 -->|QKV 6144| CV["因果卷积（窗口 4）+ SiLU"]
+    CV --> NQ["Q、K 做 L2Norm，Q 再除以 √128"]
+    P2 --> GT["a → 衰减门 α，b → 更新门 β"]
+    NQ -->|Q、K、V| REC["Delta Rule 更新状态，再用 Q 读取"]
     GT --> REC
-    REC --> RN["Gated RMSNorm (用 z 做门控)"]
-    RN --> OP["out_proj → 输出 (1024)"]
+    REC -->|输出 o| RN["逐头 RMSNorm × SiLU(z)"]
+    P1 -->|z 2048| RN
+    RN --> OP["拼接 16 个头，out_proj 从 2048 映射到 1024"]
     style REC fill:#fff3c4,stroke:#b08900
     style CV fill:#fde2c4,stroke:#b5651d
 ```
+
+**先用 Key 纠偏，再用 Query 读出。** 对每个头，把更新后的 $$S_t$$ 代入 $$o_t=S_tq_t$$，就能看清历史和当前写入各贡献了多少。
+
+$$
+\begin{aligned}
+\bar S_t &= \alpha_t S_{t-1}, \qquad \delta_t = \beta_t(v_t-\bar S_t k_t) \\
+S_t &= \bar S_t+\delta_t k_t^\top \\
+o_t &= S_t q_t = \underbrace{\bar S_t q_t}_{\text{历史贡献}}
+       +\underbrace{\delta_t(k_t^\top q_t)}_{\text{本次写入的贡献}} \\
+y_t &= \underbrace{\frac{\gamma\odot o_t}{\sqrt{\lVert o_t\rVert_2^2/128+\epsilon}}}_{\operatorname{RMSNorm}(o_t)}
+       \odot\operatorname{SiLU}(z_t)
+\end{aligned}
+$$
+
+其中 $$\gamma$$ 是 RMSNorm 的可学习权重。每个头的 $$\alpha_t,\beta_t$$ 都是标量，$$z_t$$ 有 128 个分量。把 $$z_t$$ 的某一维设为 0，只会关掉该维的输出，不影响写入 $$S_t$$ 的内容。
+
+下面是 [FullState 单步递推](https://github.com/vllm-project/vllm/blob/f2f9edcac30d128bc090a3c032e4ba125716a641/vllm/third_party/flash_linear_attention/ops/fused_recurrent.py#L289-L341)的伪代码，省略批次、张量并行和精度转换。`conv_step` 包含 SiLU，并把最近 3 步的卷积前 QKV 留给下一步。[第 2.3 节](#23-两大前置算子详解causal-conv1d-与-fused_gdn_gating)展开卷积和门控计算。
+
+```python
+def gdn_step(x, conv, S):
+    p, z = in_proj_qkvz(x).split([6144, 2048])
+    b, a = in_proj_ba(x).chunk(2)
+    p, conv = conv_step(p, conv, activation="silu")
+    q, k, v = p.reshape(3, 16, 128)
+    q, k = l2norm(q) / sqrt(128), l2norm(k)
+
+    g = -exp(A_log) * softplus(a + dt_bias)
+    alpha, beta = exp(g), sigmoid(b)
+    S = alpha[:, None, None] * S              # [16, 128, 128]
+    old = einsum("hvk,hk->hv", S, k)         # 每头读出 128 维旧值
+    delta = beta[:, None] * (v - old)
+    S = S + einsum("hv,hk->hvk", delta, k)
+    o = einsum("hvk,hk->hv", S, q)
+    y = rmsnorm(o) * silu(z.reshape(16, 128))
+    return out_proj(y.flatten()), conv, S
+```
+
+返回的 1024 维输出与残差相加，再经 RMSNorm 进入 FFN。`conv` 和 `S` 留在本层，供下一个 token 使用。
 
 | Qwen3.5-0.8B 关键参数 | GDN 层（18 层） | FullAttn 层（6 层） |
 |---|---|---|
@@ -302,9 +343,7 @@ flowchart TD
 | 局部短卷积 | `kernel_size = 4`（需存前 3 个 token，36 KiB/层） | 无 |
 | 核心状态大小（每层） | **SSM State = $$16 \times 128 \times 128 \times 4\text{B} = 1\text{ MiB / beam}$$（FP32）** | **KV Cache = $$2 \times 2 \times 256 \times 2\text{B} = 2\text{ KiB / token}$$（BF16）** |
 
-**为什么一个 GDN 层需要维护“两类状态”（Conv State + SSM State），各自起什么作用？**
-
-这两类状态对应 **“短期局部窗口”** 与 **“长期全局记忆”** 的明确分工：
+**两份缓存各自记住什么？**
 
 | 维度 | 状态①：Conv State（短因果卷积状态） | 状态②：SSM State（Delta-Rule 递归状态 $$S_t$$） |
 |---|---|---|
@@ -314,12 +353,7 @@ flowchart TD
 | **显存体积（单层/beam）** | $$6144 \times 3 \times 2\text{ B} = \mathbf{36\text{ KiB}}$$（18 层 2048 beam 合计仅 ~1.3 GiB） | $$16 \times 128 \times 128 \times 4\text{ B} = \mathbf{1\text{ MiB}}$$（18 层 2048 beam 合计 **36 GiB**，差 **28 倍**） |
 | **vLLM Decode 更新** | `causal_conv1d_update`：窗口左移 1 格、塞入新 token | `fused_recurrent_gated_delta_rule`：读整张 1 MiB 矩阵 → 递推更新 → 写回 1 MiB |
 
-- **具体解释：为什么 GDN（以及 Mamba 系列）前面非要加一个 `kernel=4` 的短因果卷积？**
-  1. **补齐“相邻位置感知”与 Induction Head（归纳头）能力**：标准 Attention 靠 RoPE 和精确的 $$q_t^\top k_{t-1}$$ 能轻松看清“紧挨着我的前 1～3 个 token 是什么”（比如词组、代码括号匹配，或经典的 *Induction* 模式：“前面出现过 `A → B`，现在又看到 `A` 就预测 `B`”——这要求把前一个 token `A` 的信息混进当前 `B` 的 key 里）。但 GDN **没有 RoPE**，每个 token 的 $$q_t, k_t, v_t$$ 只由单个 $$x_t$$ 投影而来，缺乏局部相邻上下文；加一个 `kernel=4` 的因果卷积后，当前 token 在进 Delta-Rule 之前先和前 3 个邻居做一次局部加权混合（提取 4-gram 局部特征），单层就能形成极强的局部匹配能力（学术界消融实验普遍证明，去掉这层短卷积会明显掉点）。
-  2. **为什么必须单独存成 Conv State？** Prefill 时整段序列都在显存里，直接并行卷完即可；到了 Decode 阶段每步只来 1 个新 token，为了算出 `kernel=4` 的卷积结果，推理引擎必须为每条序列记住“前 3 步的输入”——这就是 **Conv State**。
-- **Infra 视角为什么 OneLA 全力攻坚 SSM State？**
-  - 从上表一眼可见：**SSM State 体积是 Conv State 的 28 倍**，且每步原地稠密覆写整张 1 MiB 矩阵，是把显存容量和 HBM 带宽彻底打穿的绝对主角；
-  - 而 Conv State 不仅小（36 KiB），而且本身是只保存最近 3 步的滑动窗口，在工程落地时直接按父索引拷贝或回溯 3 步即可，几乎不构成主要瓶颈。
+GDN 的 Q、K 不用 RoPE。处理相邻的“A → B”时，短卷积能让 B 的 Key 带上 A 的信息，帮助识别重复出现的局部模式。更早的历史由 $$S$$ 汇总。单层每个 Beam 的 $$S$$ 约为卷积缓存的 28 倍，FullState 每步还要读写整张矩阵，因此 OneLA 用共享状态和 GTR 回放来减少这部分读写。
 
 #### 从 Qwen3.5-0.8B 到 35B-A3B，GVA 如何影响 OneLA？
 
@@ -355,10 +389,10 @@ $$
 
 #### ① `Causal Conv1d`（因果一维深度卷积，Causal Depthwise Conv1d）
 - **三个关键词**：**1D**（只沿序列时间维 $$t$$ 滑窗，`kernel_size = 4`）、**Causal**（只看 $$[t-3, t-2, t-1, t]$$，绝不偷看未来；序列开头缺位补 0）、**Depthwise**（`groups = D`，6144 个通道各自独立一套长度为 4 的权重，通道间互不交叉）。
-- **逐通道公式**：每步仅 4 次 FMA 乘加 + 1 次 SiLU（无大矩阵乘）：
+- **逐通道计算**时，Qwen3.5 的卷积不带偏置。下式的 $$x_{t,c}$$ 表示卷积前 QKV 的第 $$c$$ 个通道。
 
   $$
-  y_{t, c} = \text{SiLU}\!\Big(w_{c,0}\, x_{t-3, c} + w_{c,1}\, x_{t-2, c} + w_{c,2}\, x_{t-1, c} + w_{c,3}\, x_{t, c} + \text{bias}_c\Big)
+  y_{t, c} = \text{SiLU}\!\Big(w_{c,0}\, x_{t-3, c} + w_{c,1}\, x_{t-2, c} + w_{c,2}\, x_{t-1, c} + w_{c,3}\, x_{t, c}\Big)
   $$
 
 - **具体手算（对照上图左侧，缩成 2 通道）**：
