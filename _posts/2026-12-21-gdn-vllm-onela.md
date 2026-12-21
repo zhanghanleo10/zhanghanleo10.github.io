@@ -23,7 +23,7 @@ mermaid: true
 - **标准 Softmax Attention（FullAttn）** 的状态是 **KV Cache** —— **只追加、不可变（Append-Only）**。所以天然支持 PagedAttention 和 Prefix Caching：512 个 beam 共用同一份 prompt KV，分叉只需要改 Block Table 指针，零拷贝。
 - **线性注意力（GDN）** 的状态是一张固定大小的矩阵 $$S \in \mathbb{R}^{d_v \times d_k}$$ —— **每步原地稠密覆写（In-Place Dense Overwrite）**。它消灭了“序列长度 $$L$$”的显存增长，但只要走出 1 步，不同 beam 的矩阵就彻底分道扬镳，没法共享，反而把 **beam 宽度 $$W$$** 变成了显存与带宽灾难。
 
-| 方案 | 每个 Beam 存什么 | Beam 分叉 / 重排 | 单层状态容量（R=4, W=512, O=3） | 单层 DRAM 流量（O=3） | 算术强度 | GDN 延迟（O=3 / O=7） |
+| 方案 | 每个 Beam 存什么 | Beam 分叉 / 重排 | 单层状态容量（R=4, W=512, O=3） | 单层 DRAM 流量（O=3） | 核心算子算术强度 | GDN 延迟（O=3 / O=7） |
 |---|---|---|---|---|---|---|
 | **vLLM-FullState** | 各自 1 份完整 $$S$$（1 MiB/层） | 整矩阵拷贝（读+写 2 MiB） | ≈ 2051 MiB | ≈ 12.1 GiB | ≈ 0.88 FLOP/B | 3.00 / 10.9 ms |
 | **vLLM-ReplaySSM** | 块边界 checkpoint + 独立重放 | 当新 request 从 checkpoint 重放 | 与 FullState 同量级 | ≈ 6.3 GiB | ≈ 1.94 FLOP/B | 1.20 / 4.06 ms |
@@ -537,39 +537,77 @@ for c in parallel(chunks):                  # ⑤ 各块并行读出，含当前
 
 ---
 
-#### ② Decode 阶段（`fused_recurrent_gated_delta_rule`）：为什么一下子退化成纯搬运？
+<a id="-decode-阶段fused_recurrent_gated_delta_rule为什么一下子退化成纯搬运"></a>
 
-##### 为什么不能继续用 Prefill 的分块法？
-因为 Decode 是自回归的——必须把第 $$t$$ 个 token 算完、采样出字来，才知道第 $$t+1$$ 个 token 是什么。**每次执行，每条序列（或每条 Beam）手里永远只有 1 个新 token！** 凑不出 64 个 token，分块大法彻底失效，只能老老实实退回“1 步 1 步原地改矩阵”。
+#### ② Decode 时，`fused_recurrent_gated_delta_rule` 怎样更新状态？
 
-##### GPU 上具体是怎么跑的？（用“停车场 + 派工人”理解）
-1. **全局状态显存池（像一座停车场）**：
-   - vLLM 在 HBM 显存里预先划出一块大数组 `ssm_state_pool`，形状是 `[车位总数, 16 个头, 128, 128]`（FP32）。每个车位占 **1 MiB**，停着某条序列完整的状态矩阵。
-2. **车位登记表（`ssm_state_indices`）**：
-   - 一张简单的一维整数数组，记着“当前 batch 里第 `b` 条 Beam 的状态停在几号车位”（比如 Beam 0 在 5 号位，Beam 1 在 12 号位）。这就像 PagedAttention 的 Block Table，但**每条 Beam 只能独占 1 整块 1 MiB 车位，不能按 token 切片共享**。
-3. **GPU 怎么派线程块干活（Triton 并行划分）**：
-   - 128×128 的矩阵如果全塞给一个线程块可能寄存器不够，所以把 128 行再横向切成几小片（比如每片 $$B_V = 32$$ 行，共 4 片）。
-   - GPU 同时派出 `4（切片） × 16（头） × W（Beam 数）` 个线程块。**每个线程块只管“某 1 条 Beam 的某 1 个头的一小片矩阵”**，彼此老死不相往来。
-4. **单个线程块干的 5 件事**：
-   - ① 读入当前这 **1 个 token** 的小向量 $$q_t, k_t, v_t, g_t, \beta_t$$；
-   - ② 查登记表找到车位，从 HBM 搬出自己的旧矩阵切片 `S[B_V, 128]`，乘上衰减 $$\alpha_t = \exp(g_t)$$；
-   - ③ **GEMV 查旧值**：拿 $$k_t$$ 乘切片算出旧值，进而得到纠偏量 $$\delta_t = \beta_t(v_t - S \cdot k_t)$$；
-   - ④ **原地覆写**：把外积 $$\delta_t k_t^\top$$ 加到切片上，整张切片被改写；
-   - ⑤ **GEMV 算输出**：拿 $$q_t$$ 乘切片得到输出 $$o_t$$；写出 $$o_t$$，然后**把改完的整块矩阵切片原路搬回 HBM 显存！**
+常规自回归 Decode 每条 Beam 每步只有一个新 token。把上节的块长设为 $$C=1$$，就有 $$A=0,\ T=I$$，分块公式退化为单步递推。
 
----
+$$
+\begin{aligned}
+\bar S &= \alpha_t S_{t-1}, & \delta_t &= \beta_t(v_t-\bar S k_t)\\
+S_t &= \bar S+\delta_t k_t^\top, & o_t &= S_t q_t
+\end{aligned}
+$$
 
-#### ③ 一张表看懂：为什么 Prefill 飞快、Decode 却被 HBM 带宽锁死？
+**为什么能按行并行？** 用 $$k_t$$ 查衰减后的第 $$i$$ 行，结合 $$v_t$$ 的第 $$i$$ 个分量就能算出 $$\delta_{t,i}$$。用它更新这一行，再与 $$q_t$$ 做点积得到 $$o_{t,i}$$。全程都用不到其他行。
 
-| 对比维度 | Prefill (`chunk_gated_delta_rule`) | Decode (`fused_recurrent_gated_delta_rule`) |
+[vLLM 的通用内核](https://github.com/vllm-project/vllm/blob/f2f9edcac30d128bc090a3c032e4ba125716a641/vllm/third_party/flash_linear_attention/ops/fused_recurrent.py#L111-L162)通过 `ssm_state_indices` 找到这条 Beam 的状态槽位。每个 Triton 程序处理一个头的若干行，例如把 $$128\times128$$ 的状态分成 4 片，每片 32 行。下例中 Q、K 已归一化，Q 已缩放，$$g=\ln\alpha_t$$。
+
+```python
+def decode_tile(S, q, k, v, g, beta, rows):
+    H = exp(g) * S[rows]                  # 读一次旧状态切片并衰减
+    delta = beta * (v[rows] - H @ k)      # 查旧值，算纠偏量
+    H += delta[:, None] * k[None, :]      # 外积更新
+    out = H @ q                           # 读出更新后的值
+    S[rows] = H                           # 写回同一槽位
+    return out
+```
+
+**融合后，两次点积和外积更新都复用片上的 `H`。** 中间结果不用写回显存，但下一步还要查询新状态，所以 FullState 仍需读一次旧矩阵、写一次新矩阵。[Qwen 的 packed 路径](https://github.com/vllm-project/vllm/blob/f2f9edcac30d128bc090a3c032e4ba125716a641/vllm/third_party/flash_linear_attention/ops/fused_recurrent.py#L306-L341)还融合了 QK 归一化和门控计算，状态读写量相同。
+
+<a id="-一张表看懂为什么-prefill-飞快decode-却被-hbm-带宽锁死"></a>
+
+#### ③ 增加 Beam 数，为什么仍受 HBM 带宽限制？
+
+**算术强度就是每搬运 1 字节能做多少次浮点运算。** 这里仅统计核心递推的计算量和状态读写量。每行有 $$d_k$$ 个元素，一次点积需要 $$d_k$$ 次乘法和 $$d_k-1$$ 次加法。
+
+$$
+F_{\text{行}} =
+\underbrace{d_k}_{\text{衰减}}+
+\underbrace{2(2d_k-1)}_{\text{两次点积}}+
+\underbrace{2}_{\text{纠偏}}+
+\underbrace{2d_k}_{\text{外积累加}}
+=7d_k
+$$
+
+每个状态元素平均做 7 次浮点运算，FP32 读、写各 4 B。把一个头的 $$d_v$$ 行合起来，算术强度为
+
+$$
+\mathrm{AI}_1=\frac{7d_vd_k}{(4+4)d_vd_k}
+=\frac78=0.875\ \text{FLOP/B}
+$$
+
+**同样处理 64 个 token，为什么有时能复用状态，有时却不能？**
+
+| 场景 | 计算方式 | 状态复用 |
 |---|---|---|
-| **每次搬状态服务几个 token** | **64 个 token**（1 份状态搬进来被 64 个 token 摊薄） | **仅 1 个 token**（搬进 1 MiB + 搬出 1 MiB = 2 MiB，只算 1 个 token！） |
-| **核心计算形态** | **大矩阵 × 大矩阵（GEMM）** | **矩阵 × 单个向量（GEMV）** |
-| **硬件瓶颈** | **Compute-Bound**（TensorCore 跑满，极快） | **Memory-Bound**（AI ≈ 0.88 FLOP/B，98% 算力在干等显存！） |
-| **大 Beam 下的惨状** | 长 Prompt 只需 Prefill 1 次 | 512 条 Beam 停在 512 个独立车位，**每步各自搬 2 MiB、互不复用** |
-| **Conv1d 配套算子** | `causal_conv1d_fn`（整段滑窗 + 存最后 3 步） | `causal_conv1d_update`（读 36 KiB 窗口 + 左移 1 格写回） |
+| Prefill 的一个块 | 64 行一起乘入口状态（GEMM） | 64 个 token 共用一份入口状态 |
+| FullState 的 64 条 Beam | 各自做矩阵乘向量（Batched GEMV） | 每条 Beam 读写自己的状态 |
 
-*(注：在 vLLM V1 连续批处理中，同一个 forward step 若同时混有 Prefill 和 Decode 请求，引擎会自动分流调用这两套内核；若开启 MTP 投机解码一次验证多个草稿 token，Decode 会走对应的 multi-token recurrent/verify 变体。)*
+一个请求有 $$W$$ 条 Beam，每层有 $$H_V$$ 个 Value 头。相对单条 Beam 的一个头，计算量和读写量同时放大 $$W H_V$$ 倍。
+
+$$
+\mathrm{AI}_W=
+\frac{W H_V\cdot 7d_vd_k}{W H_V\cdot 8d_vd_k}
+=\frac78\ \text{FLOP/B}
+$$
+
+**分子、分母里的 $$W$$ 约掉了。** 增加 Beam 数能提高并行度，但每份状态仍只服务一个 token。以 Qwen3.5-0.8B 为例，单层每条 Beam 读 1 MiB、写 1 MiB，512 条合计读写 1 GiB。
+
+[H100 SXM](https://www.nvidia.com/en-us/data-center/h100/) 的 FP32 峰值为 67 TFLOP/s，HBM 带宽为 3.35 TB/s，计算与带宽的平衡点是 $$67/3.35=20$$ FLOP/B。当并行度足够、状态主要从 HBM 读写时，即使带宽跑满，也只能支撑约 $$3.35\times0.875\approx2.93$$ TFLOP/s 的递推计算，远低于 67 TFLOP/s。这时**带宽先于算力达到上限**。小批量还可能受启动延迟或并行度限制。
+
+第 6 节的 OneLA 把多条 Beam 对同一份前缀状态的查询合并成 GEMM，让一次读取服务更多查询。
 
 ### 3.2 Hybrid KV Cache Manager 与 Beam Search 的冲突
 
@@ -591,7 +629,7 @@ vLLM V1 为了同时管理 FullAttn 和 GDN 两种异构层，引入了 `HybridK
 
 [![vLLM-FullState 全流程拆解与三大病灶](/assets/images/gdn-vllm-onela/fig_fullstate_teardown.svg)](/assets/images/gdn-vllm-onela/fig_fullstate_teardown.svg)
 
-*vLLM-FullState 全流程拆解与三大病灶（点击可查看原尺寸 SVG）*
+*Roofline 图只用于比较算术强度。图中“算力闲置超过 98%”无法从 0.88 FLOP/B 推出，实际占比需要性能计数器验证。*
 
 ---
 
@@ -620,12 +658,14 @@ vLLM V1 为了同时管理 FullAttn 和 GDN 两种异构层，引入了 `HybridK
 | 病灶 | 表现现象 | 真正根因（病灶位置） |
 |---|---|---|
 | **病灶①：显存容量冗余爆炸** | 0.8B 的小模型权重只有 **1.6 GiB**，但 18 层 GDN 状态竟吃掉 **36 GiB**（权重大小的 **22.5 倍**！） | **逻辑冗余**：2048 份 1 MiB 状态里，99.9% 的信息都是同一段 5,000 token 的 Prompt，只差最后 1~2 个生成的编号；但原地覆写逼迫每条 Beam 各自存一份完整拷贝 |
-| **病灶②：每步“读 1 写 1”带宽黑洞** | GPU 超过 **98% 的算力都在空转**，耗时几乎 100% 花在等显存搬数据 | **计算形态错配（GEMV）**：每搬 2 MiB（读 1 + 写 1）状态矩阵，只服务 1 个 token 的极轻量运算，算术强度跌穿地板（仅 **0.88 FLOP/B**） |
+| **病灶②：状态读写受带宽限制** | 2,048 条 Beam 单层每步读写 **4 GiB** 状态 | 每条 Beam 都要读取并写回一份状态，递推算术强度约 **0.88 FLOP/B** |
 | **病灶③：动态 Beam 树触发整矩阵大搬家** | 总流量里整整 **1/3 花在零计算的纯内存拷贝** | **逻辑与物理强绑定**：FullAttn 的 KV Cache 只追加，分叉只需改 Block Table 引用计数（零拷贝）；GDN 状态每步整块覆写，父子槽位强绑定，扇出/重排只能整块 `memcpy` |
 
 ---
 
-### 4.3 四笔账逐项算清楚（全部与论文实测严丝合缝）
+<a id="43-四笔账逐项算清楚全部与论文实测严丝合缝"></a>
+
+### 4.3 FullState 的显存、流量、算术强度与耗时
 
 #### 第 1 笔账：显存账（$$R=4,\ W=512$$，Qwen3.5-0.8B 几何）
 - **单层单 Beam**：$$H_V \times d_k \times d_v \times 4\text{ B (FP32)} = 16 \times 128 \times 128 \times 4\text{ B} = \mathbf{1\text{ MiB}}$$
@@ -648,35 +688,23 @@ vLLM V1 为了同时管理 FullAttn 和 GDN 两种异构层，引入了 `HybridK
 
 #### 第 3 笔账：计算量（FLOPs）与算术强度账（Roofline 定位）
 
-看单层、单 Head、单 Beam、单步 Decode 到底做了多少次浮点运算（乘、加各算 1 FLOP）：
+按[第 3.1 节的推导](#-一张表看懂为什么-prefill-飞快decode-却被-hbm-带宽锁死)，每条 Beam 单层单步约做 $$7\times16\times128^2\approx1.84$$ MFLOPs，读写 2 MiB 状态。**0.875 FLOP/B 只算递推**。上表两步 Decode 之间的完整重排，每个元素又多读写 8 B，浮点计算量不变。整段的算术强度降为
 
-| 计算步骤 | 公式 | FLOPs | 物理意义 |
-|---|---|---|---|
-| ① 查旧值（GEMV） | $$S_{t-1} k_t$$ | $$2\, d_v d_k$$ | 矩阵乘向量，每元素 1 乘 1 加 |
-| ② 算纠偏向量 | $$\delta_t = \beta_t (v_t - \alpha_t S_{t-1} k_t)$$ | $$\mathcal{O}(d_v)$$ | 仅 128 维向量运算，相比 $$d_v d_k = 16384$$ 可忽略 |
-| ③ 更新整张矩阵 | $$S_t = \alpha_t S_{t-1} + \delta_t k_t^\top$$ | $$3\, d_v d_k$$ | 衰减乘 $$\alpha_t$$ + 外积乘 + 加法 |
-| ④ 查输出（GEMV） | $$o_t = S_t q_t$$ | $$2\, d_v d_k$$ | 矩阵乘向量，每元素 1 乘 1 加 |
-| **单步总计算量** | | **$$\approx 7\, d_v d_k$$ FLOPs** | 16 个头合计仅约 **1.84 MFLOPs / Beam** |
+$$
+\mathrm{AI}_{\text{含重排}}
+=\frac{2\times7}{2\times8+8}
+\approx0.58\ \text{FLOP/B}
+$$
 
-拿这个计算量除以 HBM 搬运字节数（FP32 = 4 Bytes/元素）：
-- 单步算子本身访存 = 读 $$4\, d_v d_k$$ B + 写 $$4\, d_v d_k$$ B = **$$8\, d_v d_k$$ B**；
-- 算上步间重排拷贝摊进来，平均每步访存高达 **$$12\, d_v d_k$$ B**；
-- **算术强度（Arithmetic Intensity）**：
+<a id="第-4-笔账耗时账为什么单层就要-300-ms"></a>
 
-  $$
-  \text{AI}_{\text{FullState}} = \frac{\text{FLOPs}}{\text{Bytes}} \approx \frac{7\, d_v d_k}{8\, d_v d_k} = \mathbf{0.875\text{ FLOP/B}}
-  $$
+#### 第 4 笔账 · 单步耗时下界与多步实测
 
-  *(论文实测 OneLA 为 40.0 FLOP/B，是 FullState 的 45.6×，反推 **FullState 实测 = 0.88 FLOP/B**，与我们手算的 **0.875** 精确到小数点后两位！)*
+2,048 条 Beam 的**单层单步**共做约 3.76 GFLOPs。按 H100 SXM 峰值估算，若 4 GiB 状态读写全部经过 HBM，读写至少需要 $$4\times 2^{30}/(3.35\times10^{12})\approx1.28$$ ms，计算下界为 $$3.76/67\approx0.056$$ ms。两者可重叠，取较大值作为理论下界。
 
-#### 第 4 笔账：耗时账（为什么单层就要 3.00 ms？）
-- 现代高端 GPU（如 H100）HBM 实际有效带宽约 2.5～3.0 TB/s，算力却高达几百 TFLOPS（Roofline 拐点在几十到几百 FLOP/B）。
-- FullState 的 **0.88 FLOP/B** 死死趴在 Roofline 最左下角的 **HBM 带宽斜坡**上：
-  - 搬运单层 12.1 GiB 数据，按有效带宽硬算就得 $$\sim 3\text{–}4\text{ ms}$$ —— 论文实测单层 GDN 状态路径耗时 **O=3 为 3.00 ms、O=7 为 10.9 ms**（18 层全模型光 GDN 状态就要 **54 ms ~ 196 ms**！）——**几乎 100% 的时间都在硬等显存搬运，计算单元闲置超过 98%！**
+论文报告的 **3.00 ms（$$O=3$$）和 10.9 ms（$$O=7$$）** 覆盖单层多步状态处理。实际 HBM 流量受缓存命中率影响，无法仅凭算术强度推断 GPU 等待显存的时间占比。
 
-> **核心要点**：**小结（引出下一节的优化方向）**：
-> FullState 的死穴归根结底就两点——**① 不该每步把 1 MiB 完整矩阵写回和拷贝；② 不该让 512 条 Beam 各自独立搬运 99.9% 内容相同的矩阵**。
-> 下一节的 **ReplaySSM** 先尝试解决第 ① 点，而第 6 节的 **OneLA** 则把 ① 和 ② 彻底连根拔起。
+FullState 每步要写回整张状态矩阵，还要为各条 Beam 反复读取相同的前缀信息。下一节看 ReplaySSM 如何减少写回和拷贝，第 6 节再看 OneLA 如何复用前缀。
 
 ---
 
@@ -927,7 +955,7 @@ $$
 2. **① 片上加载 1 次 $$S_{ctx}$$，跨 $$B_G$$ 个 Beam 复用（GEMV → GEMM 质变！）**：
    - Thread Block 从 HBM **只加载 1 次** `S_ctx[B_V, 128]` 到片上高速缓存（SRAM / 寄存器）；
    - 把组内 $$B_G$$ 个 Beam 的查询向量和键向量拼成一个 `[128 × 2·B_G]` 的矩阵 `[q₀..q_{BG-1}, k₀..k_{BG-1}]`，一口气乘上片上的 `S_ctx[B_V, 128]`！
-   - **本质质变**：FullState 是 $$W$$ 张**不同矩阵**各自乘 1 个向量（$$W$$ 次 GEMV，AI ≈ 0.88）；OneLA 变成 **1 张共享矩阵**乘 $$2W$$ 个向量（**高复用 GEMM**）！
+   - **跨 Beam 复用**。FullState 对每条 Beam 的状态分别做 Key 和 Query 投影，递推算术强度约 0.88 FLOP/B。OneLA 把 $$2W$$ 个向量合在一起乘**同一张前缀矩阵**（GEMM）。
 3. **② 片上寄存器循环回放（零中间矩阵落 HBM）**：
    - 初始化好的累加器 `u_q[B_V]`、`u_k[B_V]` 一直留在 Warp 寄存器里；
    - 循环 $$j = 0 \dots t-1$$：查祖先表 `slot = h_t(b, j)`，从 HBM gather 对应的 8 KiB GTR `r_j = (α_j, δ_j, k_j)`，直接在寄存器里做向量点积与 axpy 更新 `u_q, u_k`。
@@ -1025,7 +1053,7 @@ xychart-beta
 
 ```mermaid
 flowchart LR
-    A["FullState 每 Beam 1 份 1 MiB 矩阵 读+写+拷贝, AI≈0.88"] -->|"省写回与拷贝 (Checkpoint+重放)"| B["ReplaySSM AI≈1.94, 快 2.5× 但有尾巴 ρ、无跨 Beam 复用"]
+    A["FullState 每 Beam 1 MiB，递推 AI≈0.88，重排另计"] -->|"省写回与拷贝 (Checkpoint+重放)"| B["ReplaySSM AI≈1.94, 快 2.5× 但有尾巴 ρ、无跨 Beam 复用"]
     B -->|"① 精准 S_ctx + 127× GTR ② 投影回放(矩阵→向量) ③ 祖先索引零拷贝 ④ 融合 Kernel(GEMV→GEMM)"| C["OneLA AI=40.0, 算子快 ~40× 显存降 56×, 写入降 127×"]
     C --- D["与 FullAttn 侧的 Cascade/Shared-Prefix Attention 形成完美对称"]
     style A fill:#ffe0d6,stroke:#c0392b
