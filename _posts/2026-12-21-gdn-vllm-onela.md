@@ -7,7 +7,6 @@ category: "生成式推荐"
 tags: [GDN, vLLM, ReplaySSM, OneLA, Beam Search, 生成式推荐]
 reading_time: "约 10 分钟"
 math: true
-mermaid: true
 ---
 
 在长上下文推理（例如生成式推荐 GR 中 1K–5K+ 的用户历史行为序列）场景下，线性注意力（Linear Attention）及其代表架构 **Gated DeltaNet (GDN)** 正被越来越多地引入到前沿大模型（如 Qwen3.5 等混合架构）与工业推荐系统中。
@@ -22,14 +21,81 @@ mermaid: true
 
 标准 Softmax Attention 在长序列下同时面临 $O(L^2)$ 计算复杂度与 $O(L)$ KV Cache 显存增长的压力。线性注意力家族通过将历史信息压缩进一个固定大小的循环状态矩阵 $S_t \in \mathbb{R}^{d_v \times d_k}$，把单步解码复杂度降至 $O(1)$：
 
-```mermaid
-flowchart LR
-    A["Softmax Attention<br/>KV Cache: O(L)<br/>Compute: O(L²)"] -->|"去掉 Softmax<br/>压缩为固定状态矩阵 S"| B["Linear Attention<br/>S_t = S_{t-1} + v_t k_t^T<br/>痛点: 纯累加无遗忘, 记忆饱和"]
-    B -->|"引入衰减门控 α_t"| C["Mamba2 / GLA<br/>S_t = α_t S_{t-1} + v_t k_t^T<br/>痛点: 只能整体衰减, 无法精准覆写"]
-    B -->|"引入 Delta Rule 纠错"| D["DeltaNet<br/>S_t = S_{t-1} + β_t(v_t - S_{t-1}k_t)k_t^T<br/>特点: 先读旧值再按残差精准更新"]
-    C --> E["Gated DeltaNet (GDN)<br/>衰减门控 α_t + 精准纠错 β_t"]
-    D --> E
-```
+<figure style="margin: 28px 0; text-align: center;">
+<svg viewBox="0 0 880 310" width="100%" style="max-width: 880px; height: auto; background: #fafaf8; border: 1px solid #e2e8f0; border-radius: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0d7369"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="24" y="30" font-size="13" font-weight="700" fill="#173b50" letter-spacing="0.5">FIGURE 1 · 注意力机制向 GATED DELTANET (GDN) 的演进路径</text>
+  <line x1="24" y1="42" x2="856" y2="42" stroke="#e2e8f0" stroke-width="1"/>
+
+  <!-- Node 1: Softmax Attention -->
+  <rect x="24" y="105" width="165" height="118" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="24" y="105" width="165" height="26" rx="8" fill="#f1f5f9"/>
+  <rect x="24" y="123" width="165" height="8" fill="#f1f5f9"/>
+  <text x="106" y="123" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Softmax Attention</text>
+  <text x="106" y="152" text-anchor="middle" font-size="11" fill="#475569">KV Cache: O(L)</text>
+  <text x="106" y="170" text-anchor="middle" font-size="11" fill="#475569">Compute: O(L²)</text>
+  <rect x="38" y="186" width="137" height="24" rx="4" fill="#fef2f2" stroke="#fecaca" stroke-width="0.8"/>
+  <text x="106" y="202" text-anchor="middle" font-size="10.5" fill="#b91c1c">长序列显存与算力瓶颈</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="189" y1="164" x2="225" y2="164" stroke="#64748b" stroke-width="1.4" marker-end="url(#arr-slate)"/>
+  <text x="207" y="154" text-anchor="middle" font-size="9.5" fill="#64748b">去 Softmax</text>
+
+  <!-- Node 2: Linear Attention -->
+  <rect x="232" y="105" width="172" height="118" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="232" y="105" width="172" height="26" rx="8" fill="#f1f5f9"/>
+  <rect x="232" y="123" width="172" height="8" fill="#f1f5f9"/>
+  <text x="318" y="123" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Linear Attention</text>
+  <text x="318" y="153" text-anchor="middle" font-size="11" font-family="ui-monospace, SFMono-Regular, monospace" fill="#0f172a">S_t = S_{t-1} + v_t k_tᵀ</text>
+  <text x="318" y="172" text-anchor="middle" font-size="10.5" fill="#475569">固定状态矩阵 O(d_v · d_k)</text>
+  <rect x="246" y="186" width="144" height="24" rx="4" fill="#fff7ed" stroke="#fed7aa" stroke-width="0.8"/>
+  <text x="318" y="202" text-anchor="middle" font-size="10.5" fill="#c2410c">纯累加无遗忘，记忆易饱和</text>
+
+  <!-- Branch arrows 2 -> 3a & 3b -->
+  <path d="M 404 148 C 424 148, 422 104, 444 104" fill="none" stroke="#64748b" stroke-width="1.4" marker-end="url(#arr-slate)"/>
+  <path d="M 404 180 C 424 180, 422 224, 444 224" fill="none" stroke="#64748b" stroke-width="1.4" marker-end="url(#arr-slate)"/>
+
+  <!-- Node 3a: Mamba2 / GLA -->
+  <rect x="452" y="60" width="184" height="88" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="544" y="81" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Mamba2 / GLA</text>
+  <text x="544" y="101" text-anchor="middle" font-size="10.8" font-family="ui-monospace, SFMono-Regular, monospace" fill="#0f172a">S_t = α_t S_{t-1} + v_t k_tᵀ</text>
+  <text x="544" y="122" text-anchor="middle" font-size="10.5" fill="#475569">+ 衰减门控 α_t（整体遗忘）</text>
+  <text x="544" y="137" text-anchor="middle" font-size="10" fill="#c2410c">无法针对特定 key 精准覆写</text>
+
+  <!-- Node 3b: DeltaNet -->
+  <rect x="452" y="178" width="184" height="96" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="544" y="199" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">DeltaNet</text>
+  <text x="544" y="218" text-anchor="middle" font-size="10.2" font-family="ui-monospace, SFMono-Regular, monospace" fill="#0f172a">S_t = S_{t-1} + β_t(v_t - S_{t-1}k_t)k_tᵀ</text>
+  <text x="544" y="239" text-anchor="middle" font-size="10.5" fill="#475569">+ Delta Rule 残差纠错</text>
+  <text x="544" y="256" text-anchor="middle" font-size="10" fill="#c2410c">缺少全局衰减，长程记忆堆积</text>
+
+  <!-- Merge arrows 3a & 3b -> 4 -->
+  <path d="M 636 104 C 658 104, 654 148, 672 148" fill="none" stroke="#0d7369" stroke-width="1.6" marker-end="url(#arr-teal)"/>
+  <path d="M 636 224 C 658 224, 654 180, 672 180" fill="none" stroke="#0d7369" stroke-width="1.6" marker-end="url(#arr-teal)"/>
+
+  <!-- Node 4: GDN (Highlighted) -->
+  <rect x="680" y="88" width="176" height="152" rx="10" fill="#eef8f6" stroke="#0d7369" stroke-width="2"/>
+  <rect x="680" y="88" width="176" height="30" rx="10" fill="#0d7369"/>
+  <rect x="680" y="108" width="176" height="10" fill="#0d7369"/>
+  <text x="768" y="108" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">Gated DeltaNet (GDN)</text>
+  <text x="768" y="138" text-anchor="middle" font-size="11" font-weight="600" fill="#115c58">衰减门控 α_t + 精准纠错 β_t</text>
+  <rect x="692" y="150" width="152" height="42" rx="6" fill="#ffffff" stroke="#99d5cc" stroke-width="1"/>
+  <text x="768" y="167" text-anchor="middle" font-size="10.8" font-family="ui-monospace, SFMono-Regular, monospace" fill="#0f172a">S_t = α_t S_{t-1} + δ_t k_tᵀ</text>
+  <text x="768" y="184" text-anchor="middle" font-size="10.2" font-family="ui-monospace, SFMono-Regular, monospace" fill="#0d7369">o_t = S_t q_t</text>
+  <text x="768" y="212" text-anchor="middle" font-size="10.5" fill="#1e293b">本质：线性衰减 + 秩-1 增量更新</text>
+  <text x="768" y="228" text-anchor="middle" font-size="10" fill="#475569">(为 ReplaySSM / OneLA 奠定基础)</text>
+</svg>
+<figcaption style="font-size: 13px; color: #64748b; margin-top: 8px;">图 1：从 Softmax Attention 到 Gated DeltaNet 的演进，核心是把历史压缩为“线性衰减 + 秩-1 更新”。</figcaption>
+</figure>
 
 **GDN 的核心递推公式**（按 Head 独立计算）：
 
@@ -123,21 +189,96 @@ b_o = alpha_val * b_state_q + b_d_cur * tl.sum(cur_kq)
 
 4. **周期性 Flush**：当 Ring Buffer 满（`GDN_MAX_BUFFER_LEN = 32`，见 `replayssm_config.py`）或到达 Prefix Caching 块对齐边界时，才触发 `is_flush`，将 Ring Buffer 折叠回 $h_0$ 并写回 HBM。投机解码的 Verify 内核与 Ring Tracker（`ring_start`, `num_committed`）分别实现在 `gdn_replayssm.py` 和 `replayssm_utils.py`。
 
-```mermaid
-flowchart TD
-    subgraph FullState["vLLM FullState（每步全量读写）"]
-        FS1["Beam 0: 读 S_{t-1} -> 算 o_t -> 写全量 S_t"]
-        FS2["Beam 1: 读 S_{t-1} -> 算 o_t -> 写全量 S_t"]
-        FS3["Beam 分叉/重排: 物理拷贝全量状态矩阵"]
-    end
+<figure style="margin: 28px 0; text-align: center;">
+<svg viewBox="0 0 880 360" width="100%" style="max-width: 880px; height: auto; background: #fafaf8; border: 1px solid #e2e8f0; border-radius: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr2-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#c85a48"/>
+    </marker>
+    <marker id="arr2-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#b45309"/>
+    </marker>
+  </defs>
 
-    subgraph ReplaySSM["vLLM ReplaySSM（单请求 Checkpoint + Ring Buffer）"]
-        RS1["每个 Beam 仍被视为独立请求"]
-        RS2["各自加载 Checkpoint h_0 + 重算未对齐的 Prompt Tail ρ"]
-        RS3["读 Ring Buffer (d, k, g) 做投影回放 -> 仅追加新行"]
-        RS4["Ring 满 32 步或到达块边界: Flush 折叠回 h_0"]
-    end
-```
+  <text x="24" y="30" font-size="13" font-weight="700" fill="#173b50" letter-spacing="0.5">FIGURE 2 · VLLM 现有两种 GDN DECODING 路径对比（大 BEAM 场景下的瓶颈）</text>
+  <line x1="24" y1="42" x2="856" y2="42" stroke="#e2e8f0" stroke-width="1"/>
+
+  <!-- Left Panel: vLLM FullState -->
+  <rect x="24" y="58" width="404" height="280" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
+  <rect x="24" y="58" width="404" height="32" rx="10" fill="#fef2f2"/>
+  <rect x="24" y="80" width="404" height="10" fill="#fef2f2"/>
+  <text x="40" y="79" font-size="12.5" font-weight="700" fill="#991b1b">A. vLLM FullState（每 Beam 独占全量状态）</text>
+
+  <!-- Beam 0 row -->
+  <text x="40" y="118" font-size="11" font-weight="600" fill="#475569">Beam 0</text>
+  <rect x="94" y="100" width="76" height="30" rx="5" fill="#fee2e2" stroke="#f87171" stroke-width="1"/>
+  <text x="132" y="119" text-anchor="middle" font-size="10.5" font-weight="600" fill="#7f1d1d">读 S_{t-1}</text>
+  <line x1="170" y1="115" x2="194" y2="115" stroke="#c85a48" stroke-width="1.3" marker-end="url(#arr2-red)"/>
+  <rect x="200" y="100" width="90" height="30" rx="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="245" y="119" text-anchor="middle" font-size="10.5" fill="#334155">更新 & 算 o_t</text>
+  <line x1="290" y1="115" x2="314" y2="115" stroke="#c85a48" stroke-width="1.3" marker-end="url(#arr2-red)"/>
+  <rect x="320" y="100" width="92" height="30" rx="5" fill="#fee2e2" stroke="#f87171" stroke-width="1"/>
+  <text x="366" y="119" text-anchor="middle" font-size="10.5" font-weight="600" fill="#7f1d1d">写全量 S_t</text>
+
+  <!-- Beam 1 row -->
+  <text x="40" y="160" font-size="11" font-weight="600" fill="#475569">Beam 1</text>
+  <rect x="94" y="142" width="76" height="30" rx="5" fill="#fee2e2" stroke="#f87171" stroke-width="1"/>
+  <text x="132" y="161" text-anchor="middle" font-size="10.5" font-weight="600" fill="#7f1d1d">读 S_{t-1}</text>
+  <line x1="170" y1="157" x2="194" y2="157" stroke="#c85a48" stroke-width="1.3" marker-end="url(#arr2-red)"/>
+  <rect x="200" y="142" width="90" height="30" rx="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="245" y="161" text-anchor="middle" font-size="10.5" fill="#334155">更新 & 算 o_t</text>
+  <line x1="290" y1="157" x2="314" y2="157" stroke="#c85a48" stroke-width="1.3" marker-end="url(#arr2-red)"/>
+  <rect x="320" y="142" width="92" height="30" rx="5" fill="#fee2e2" stroke="#f87171" stroke-width="1"/>
+  <text x="366" y="161" text-anchor="middle" font-size="10.5" font-weight="600" fill="#7f1d1d">写全量 S_t</text>
+
+  <!-- Dots -->
+  <text x="245" y="192" text-anchor="middle" font-size="13" font-weight="700" fill="#94a3b8">⋮  × W 个并发 Beam (W = 256~512)</text>
+
+  <!-- Bottleneck box -->
+  <rect x="40" y="208" width="372" height="114" rx="8" fill="#fff5f5" stroke="#fecaca" stroke-width="1"/>
+  <text x="54" y="229" font-size="11.5" font-weight="700" fill="#991b1b">核心痛点（极度 Memory-Bound）</text>
+  <text x="54" y="250" font-size="11" fill="#475569">• 显存随 Beam 线性爆炸：Θ(W · d_v · d_k)</text>
+  <text x="54" y="270" font-size="11" fill="#475569">• 每步读写 W 次完整矩阵，算术强度极低</text>
+  <text x="54" y="290" font-size="11" fill="#475569">• Beam 分叉 / 重排：物理拷贝庞大的状态矩阵</text>
+  <text x="54" y="310" font-size="10.5" fill="#991b1b" font-family="ui-monospace, SFMono-Regular, monospace">Kernel: fused_recurrent_gated_delta_rule_packed_decode</text>
+
+  <!-- Right Panel: vLLM ReplaySSM -->
+  <rect x="452" y="58" width="404" height="280" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
+  <rect x="452" y="58" width="404" height="32" rx="10" fill="#fffbeb"/>
+  <rect x="452" y="80" width="404" height="10" fill="#fffbeb"/>
+  <text x="468" y="79" font-size="12.5" font-weight="700" fill="#92400e">B. vLLM ReplaySSM（Checkpoint + 环形增量缓存）</text>
+
+  <!-- ReplaySSM flow -->
+  <rect x="468" y="102" width="96" height="42" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="516" y="120" text-anchor="middle" font-size="10.5" font-weight="700" fill="#78350f">Checkpoint h_0</text>
+  <text x="516" y="135" text-anchor="middle" font-size="9.5" fill="#92400e">每 Beam 各自读取</text>
+
+  <line x1="564" y1="123" x2="586" y2="123" stroke="#b45309" stroke-width="1.3" marker-end="url(#arr2-amber)"/>
+
+  <rect x="592" y="102" width="118" height="42" rx="6" fill="#fff7ed" stroke="#fb923c" stroke-width="1"/>
+  <text x="651" y="120" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9a3412">重算 Prompt Tail ρ</text>
+  <text x="651" y="135" text-anchor="middle" font-size="9.5" fill="#c2410c">未对齐块边界的尾部</text>
+
+  <line x1="710" y1="123" x2="730" y2="123" stroke="#b45309" stroke-width="1.3" marker-end="url(#arr2-amber)"/>
+
+  <rect x="736" y="102" width="104" height="42" rx="6" fill="#f0fdf4" stroke="#4ade80" stroke-width="1"/>
+  <text x="788" y="120" text-anchor="middle" font-size="10.5" font-weight="700" fill="#166534">Ring Buffer</text>
+  <text x="788" y="135" text-anchor="middle" font-size="9.5" fill="#15803d">追加 (d, k, g)</text>
+
+  <!-- Flush bar -->
+  <rect x="468" y="156" width="372" height="32" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="654" y="176" text-anchor="middle" font-size="10.5" fill="#334155">向量投影回放免矩阵重建；满 32 步（GDN_MAX_BUFFER_LEN）或块边界触发 Flush 写回 h_0</text>
+
+  <!-- Limitation box -->
+  <rect x="468" y="208" width="372" height="114" rx="8" fill="#fffbeb" stroke="#fde68a" stroke-width="1"/>
+  <text x="482" y="229" font-size="11.5" font-weight="700" fill="#92400e">在生成式推荐（GR）大 Beam 下的结构性错配</text>
+  <text x="482" y="250" font-size="11" fill="#475569">• 仍把每个 Beam 当独立请求：各自从 HBM 读一遍 h_0</text>
+  <text x="482" y="270" font-size="11" fill="#475569">• 未区分共享 Prompt 与短 Decode：重复重算 Prompt Tail ρ</text>
+  <text x="482" y="290" font-size="11" fill="#475569">• 缺少动态 Beam 树索引，无法跨 Beam 零拷贝共享历史</text>
+  <text x="482" y="310" font-size="10.5" fill="#92400e" font-family="ui-monospace, SFMono-Regular, monospace">Kernel: fused_recurrent_gated_delta_rule_replayssm</text>
+</svg>
+<figcaption style="font-size: 13px; color: #64748b; margin-top: 8px;">图 2：vLLM FullState 与 ReplaySSM 架构对比。ReplaySSM 省去了每步大矩阵写回，但在大 Beam GR 场景下仍存在跨 Beam 重复读与尾部重算。</figcaption>
+</figure>
 
 ### 2.3 为什么 vLLM ReplaySSM 在生成式推荐（GR）下依然不够快？
 
@@ -217,20 +358,117 @@ $$
 
 数据结构省下的显存，必须通过 GPU Kernel 设计转化为真正的 HBM 带宽节省。OneLA 融合算子的核心思想是 **Cross-Beam Reuse（跨 Beam 复用 $S_{\text{ctx}}$）**：
 
-```mermaid
-flowchart LR
-    HBM["HBM 显存<br/>S_ctx [d_v, d_k]（全请求仅 1 份）"] -->|"Load Once!<br/>按 B_V 行分块加载一次"| SRAM["Thread Block 片上存储<br/>S_ctx[B_V, d_k]"]
+<figure style="margin: 28px 0; text-align: center;">
+<svg viewBox="0 0 880 390" width="100%" style="max-width: 880px; height: auto; background: #fafaf8; border: 1px solid #e2e8f0; border-radius: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr3-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0d7369"/>
+    </marker>
+    <marker id="arr3-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1e3a5f"/>
+    </marker>
+  </defs>
 
-    subgraph Block["单个 GPU Thread Block（处理 B_V 行 × B_G 个 Beam）"]
-        SRAM -->|"复用同一份 S_ctx"| B0["Beam Tile 0<br/>1. 算 u_q = S_ctx q_t, u_k = S_ctx k_t<br/>2. 查 Ancestry Index h_t(b, j) 取 GTR<br/>3. 片上向量 Projection Replay<br/>4. 算 o_t 与新 GTR r_t"]
-        SRAM -->|"复用同一份 S_ctx"| B1["Beam Tile 1<br/>（同上，零额外 S_ctx 读取）"]
-        SRAM -->|"复用同一份 S_ctx"| BG["Beam Tile B_G-1<br/>（同上）"]
-    end
+  <text x="24" y="30" font-size="13" font-weight="700" fill="#173b50" letter-spacing="0.5">FIGURE 3 · ONELA SHARED-CONTEXT 融合算子与动态血缘索引数据流</text>
+  <line x1="24" y1="42" x2="856" y2="42" stroke="#e2e8f0" stroke-width="1"/>
 
-    B0 -->|"仅写回 o_t 和紧凑 r_t=(α,δ,k)"| OUT["HBM 显存<br/>Output + Append-only GTR Buffer"]
-    B1 --> OUT
-    BG --> OUT
-```
+  <!-- Left: HBM Read -->
+  <rect x="24" y="64" width="164" height="246" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="106" y="85" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">HBM 显存（输入）</text>
+
+  <rect x="36" y="100" width="140" height="66" rx="6" fill="#eef8f6" stroke="#0d7369" stroke-width="1.5"/>
+  <text x="106" y="122" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0d7369">共享状态 S_ctx</text>
+  <text x="106" y="140" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, monospace" fill="#115c58">[d_v, d_k]</text>
+  <text x="106" y="156" text-anchor="middle" font-size="9.5" fill="#475569">全请求仅存 1 份</text>
+
+  <rect x="36" y="182" width="140" height="50" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <text x="106" y="202" text-anchor="middle" font-size="10.8" font-weight="700" fill="#1e3a5f">Ancestry Index</text>
+  <text x="106" y="219" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, monospace" fill="#475569">h_t(b, j) → 物理槽位</text>
+
+  <rect x="36" y="244" width="140" height="52" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="106" y="264" text-anchor="middle" font-size="10.8" font-weight="700" fill="#334155">历史 GTR Pool</text>
+  <text x="106" y="281" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, monospace" fill="#64748b">r_j = (α_j, δ_j, k_j)</text>
+
+  <!-- Arrow HBM -> SRAM -->
+  <line x1="188" y1="133" x2="234" y2="133" stroke="#0d7369" stroke-width="2" marker-end="url(#arr3-teal)"/>
+  <text x="211" y="122" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0d7369">Load Once</text>
+
+  <line x1="188" y1="236" x2="234" y2="236" stroke="#1e3a5f" stroke-width="1.4" stroke-dasharray="4 2" marker-end="url(#arr3-navy)"/>
+  <text x="211" y="226" text-anchor="middle" font-size="9.5" fill="#1e3a5f">按索引查</text>
+
+  <!-- Center: GPU Thread Block (On-Chip) -->
+  <rect x="242" y="58" width="422" height="258" rx="10" fill="#f4f9f8" stroke="#0d7369" stroke-width="1.8"/>
+  <rect x="242" y="58" width="422" height="30" rx="10" fill="#0d7369"/>
+  <rect x="242" y="78" width="422" height="10" fill="#0d7369"/>
+  <text x="453" y="78" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">GPU Thread Block（片上 SRAM / 寄存器闭环 · 处理 B_V 行 × B_G 个 Beam）</text>
+
+  <!-- On-chip SRAM S_ctx tile -->
+  <rect x="258" y="100" width="390" height="38" rx="6" fill="#d6f0eb" stroke="#0d7369" stroke-width="1.2"/>
+  <text x="453" y="117" text-anchor="middle" font-size="11" font-weight="700" fill="#115c58">片上共享缓存：S_ctx[B_V, d_k]（跨 B_G 个 Beam 复用，读取带宽直降 B_G 倍）</text>
+  <text x="453" y="132" text-anchor="middle" font-size="10" fill="#0d7369">初始化向量投影：u_q = S_ctx · q_t ,  u_k = S_ctx · k_t</text>
+
+  <!-- Arrows down to beam tiles -->
+  <line x1="320" y1="138" x2="320" y2="158" stroke="#0d7369" stroke-width="1.4" marker-end="url(#arr3-teal)"/>
+  <line x1="453" y1="138" x2="453" y2="158" stroke="#0d7369" stroke-width="1.4" marker-end="url(#arr3-teal)"/>
+  <line x1="586" y1="138" x2="586" y2="158" stroke="#0d7369" stroke-width="1.4" marker-end="url(#arr3-teal)"/>
+
+  <!-- Beam Tile 0 -->
+  <rect x="258" y="164" width="122" height="138" rx="6" fill="#ffffff" stroke="#99d5cc" stroke-width="1.2"/>
+  <text x="319" y="183" text-anchor="middle" font-size="11" font-weight="700" fill="#173b50">Beam Tile 0</text>
+  <text x="319" y="203" text-anchor="middle" font-size="9.8" fill="#334155">1. 查 h_t(b, j) 取 r_j</text>
+  <text x="319" y="222" text-anchor="middle" font-size="9.8" fill="#334155">2. 向量级回放 u_q, u_k</text>
+  <text x="319" y="240" text-anchor="middle" font-size="9.5" fill="#0d7369">(不重建 d_v×d_k 矩阵)</text>
+  <text x="319" y="261" text-anchor="middle" font-size="9.8" fill="#334155">3. 算输出 o_t</text>
+  <text x="319" y="280" text-anchor="middle" font-size="9.8" fill="#334155">4. 算新增量 δ_t</text>
+
+  <!-- Beam Tile 1 -->
+  <rect x="392" y="164" width="122" height="138" rx="6" fill="#ffffff" stroke="#99d5cc" stroke-width="1.2"/>
+  <text x="453" y="183" text-anchor="middle" font-size="11" font-weight="700" fill="#173b50">Beam Tile 1</text>
+  <text x="453" y="203" text-anchor="middle" font-size="9.8" fill="#334155">复用同一份 S_ctx</text>
+  <text x="453" y="222" text-anchor="middle" font-size="9.8" fill="#334155">零额外状态读取</text>
+  <text x="453" y="245" text-anchor="middle" font-size="9.8" fill="#334155">独立片上回放</text>
+  <text x="453" y="266" text-anchor="middle" font-size="9.8" fill="#0d7369">产出 o_t 与 r_t</text>
+
+  <!-- Beam Tile BG-1 -->
+  <rect x="526" y="164" width="122" height="138" rx="6" fill="#ffffff" stroke="#99d5cc" stroke-width="1.2"/>
+  <text x="587" y="183" text-anchor="middle" font-size="11" font-weight="700" fill="#173b50">Beam Tile B_G-1</text>
+  <text x="587" y="203" text-anchor="middle" font-size="9.8" fill="#334155">复用同一份 S_ctx</text>
+  <text x="587" y="222" text-anchor="middle" font-size="9.8" fill="#334155">零额外状态读取</text>
+  <text x="587" y="245" text-anchor="middle" font-size="9.8" fill="#334155">独立片上回放</text>
+  <text x="587" y="266" text-anchor="middle" font-size="9.8" fill="#0d7369">产出 o_t 与 r_t</text>
+
+  <!-- Arrow Block -> HBM Write -->
+  <line x1="664" y1="190" x2="700" y2="190" stroke="#0d7369" stroke-width="2" marker-end="url(#arr3-teal)"/>
+
+  <!-- Right: HBM Write -->
+  <rect x="708" y="64" width="148" height="246" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="782" y="85" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">HBM 显存（写回）</text>
+
+  <rect x="720" y="112" width="124" height="60" rx="6" fill="#f0fdf4" stroke="#4ade80" stroke-width="1.2"/>
+  <text x="782" y="135" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">Output o_t</text>
+  <text x="782" y="154" text-anchor="middle" font-size="9.8" fill="#15803d">每 Beam 仅 1 向量</text>
+
+  <rect x="720" y="192" width="124" height="96" rx="6" fill="#eef8f6" stroke="#0d7369" stroke-width="1.2"/>
+  <text x="782" y="214" text-anchor="middle" font-size="11" font-weight="700" fill="#115c58">Append-only GTR</text>
+  <text x="782" y="234" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, monospace" fill="#0d7369">r_t = (α_t, δ_t, k_t)</text>
+  <text x="782" y="254" text-anchor="middle" font-size="9.8" fill="#475569">仅 O(d_v + d_k)</text>
+  <text x="782" y="272" text-anchor="middle" font-size="9.8" font-weight="700" fill="#0d7369">永不写回大矩阵!</text>
+
+  <!-- Bottom Metric Badges -->
+  <rect x="24" y="330" width="266" height="42" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="157" y="348" text-anchor="middle" font-size="10.5" fill="#64748b">状态写回流量下降</text>
+  <text x="157" y="365" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0d7369">127× Reduction (vs FullState)</text>
+
+  <rect x="307" y="330" width="266" height="42" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="440" y="348" text-anchor="middle" font-size="10.5" fill="#64748b">物理 DRAM 总流量下降 (O=3)</text>
+  <text x="440" y="365" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0d7369">76.9× (FullState) / 39.9× (ReplaySSM)</text>
+
+  <rect x="590" y="330" width="266" height="42" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="723" y="348" text-anchor="middle" font-size="10.5" fill="#64748b">算术强度跃升</text>
+  <text x="723" y="365" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0d7369">40.0 FLOP/byte (提升 45.6×)</text>
+</svg>
+<figcaption style="font-size: 13px; color: #64748b; margin-top: 8px;">图 3：OneLA Shared-Context 融合算子。通过片上跨 Beam 复用 S_ctx、按血缘索引做向量回放并仅追加紧凑 GTR，彻底打破显存带宽瓶颈。</figcaption>
+</figure>
 
 **为什么这个 Kernel 能快一个数量级？**
 
