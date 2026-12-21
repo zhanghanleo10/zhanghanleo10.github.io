@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="360" viewBox="0 0 1220 360" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Arial, sans-serif">
+  <rect width="1220" height="360" fill="#ffffff"/>
+  <text x="610" y="30" text-anchor="middle" font-size="19" font-weight="bold" fill="#1f2d3d">三方案四笔账终极核对（Qwen3.5 几何，R=4, W=512，单层 GDN，O=3）</text>
+
+  <!-- Card 1: Persistent Capacity -->
+  <rect x="15" y="48" width="286" height="296" rx="12" fill="#f8f9fc" stroke="#8aa8d6" stroke-width="1.5"/>
+  <text x="158" y="75" text-anchor="middle" font-size="15" font-weight="bold" fill="#2c4a7c">① 常驻显存账（56.5× ↓）</text>
+
+  <text x="30" y="106" font-size="12" fill="#444">FullState（2048 份完整矩阵）</text>
+  <rect x="30" y="114" width="248" height="22" rx="3" fill="#e74c3c"/>
+  <text x="154" y="129" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#fff">2,051 MiB (2.0 GiB)</text>
+
+  <text x="30" y="160" font-size="12" fill="#444">ReplaySSM（工作态槽位）</text>
+  <rect x="30" y="168" width="244" height="22" rx="3" fill="#e67e22"/>
+  <text x="152" y="183" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#fff">~2,050 MiB（同量级）</text>
+
+  <text x="30" y="214" font-size="12" font-weight="bold" fill="#1d6a44">OneLA（4 份 S_ctx + 2 步 GTR）</text>
+  <rect x="30" y="222" width="10" height="22" rx="2" fill="#1d7a4f"/>
+  <text x="48" y="238" font-size="12.5" font-weight="bold" fill="#1d6a44">36.3 MiB（O=7 仅 101 MiB）</text>
+
+  <rect x="30" y="262" width="256" height="68" rx="6" fill="#ffffff" stroke="#b9cce8"/>
+  <text x="40" y="282" font-size="11" fill="#333">• 4 MiB（4 份共享 S_ctx）</text>
+  <text x="40" y="300" font-size="11" fill="#333">• + 32.3 MiB（2×2048×8 KiB GTR）</text>
+  <text x="40" y="319" font-size="11" font-weight="bold" fill="#1d6a44">• 18 层总计：36 GiB → 0.65 GiB！</text>
+
+  <!-- Card 2: Logical State Writes -->
+  <rect x="317" y="48" width="286" height="296" rx="12" fill="#fdf8f2" stroke="#d9b48a" stroke-width="1.5"/>
+  <text x="460" y="75" text-anchor="middle" font-size="15" font-weight="bold" fill="#8a4b0f">② 状态写入账（127× ↓）</text>
+
+  <text x="332" y="106" font-size="12" fill="#444">FullState（2 步写 2048 份整矩阵）</text>
+  <rect x="332" y="114" width="248" height="22" rx="3" fill="#e74c3c"/>
+  <text x="456" y="129" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#fff">4,102 MiB (4.0 GiB)</text>
+
+  <text x="332" y="164" font-size="12" font-weight="bold" fill="#1d6a44">OneLA（仅追加 8 KiB GTR）</text>
+  <rect x="332" y="172" width="6" height="22" rx="2" fill="#1d7a4f"/>
+  <text x="346" y="188" font-size="12.5" font-weight="bold" fill="#1d6a44">32.3 MiB（O=7 仅 96.8 MiB）</text>
+
+  <rect x="332" y="216" width="256" height="114" rx="6" fill="#ffffff" stroke="#e4c9a8"/>
+  <text x="342" y="238" font-size="11.5" font-weight="bold" fill="#8a4b0f">为什么恰好精准减少 127×？</text>
+  <text x="342" y="259" font-size="11" fill="#333">• 完整 S_t：16×128×128×4B = 1,048,576 B</text>
+  <text x="342" y="278" font-size="11" fill="#333">• 单条 GTR：16×(1+128+128)×2B = 8,224 B</text>
+  <text x="342" y="298" font-size="11.5" font-weight="bold" fill="#1d6a44">• 压缩比 = 1,048,576 ÷ 8,224 = 127.5×</text>
+  <text x="342" y="318" font-size="11" fill="#555">（与论文 Fig.8 实测 127× 严丝合缝 ✅）</text>
+
+  <!-- Card 3: Physical DRAM Traffic -->
+  <rect x="619" y="48" width="286" height="296" rx="12" fill="#fff5f2" stroke="#e5a397" stroke-width="1.5"/>
+  <text x="762" y="75" text-anchor="middle" font-size="15" font-weight="bold" fill="#a93226">③ 物理 DRAM 流量（76.9× ↓）</text>
+
+  <text x="634" y="106" font-size="12" fill="#444">FullState（读写 + 拷贝搬家）</text>
+  <rect x="634" y="114" width="248" height="22" rx="3" fill="#e74c3c"/>
+  <text x="758" y="129" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#fff">12,381 MiB (12.1 GiB)</text>
+
+  <text x="634" y="160" font-size="12" fill="#444">ReplaySSM（重复读 S + 重放）</text>
+  <rect x="634" y="168" width="129" height="22" rx="3" fill="#e67e22"/>
+  <text x="698" y="183" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">6,424 MiB</text>
+  <text x="770" y="183" font-size="11" fill="#b5651d">(6.3 GiB)</text>
+
+  <text x="634" y="214" font-size="12" font-weight="bold" fill="#1d6a44">OneLA（跨 Beam 复用 S_ctx）</text>
+  <rect x="634" y="222" width="6" height="22" rx="2" fill="#1d7a4f"/>
+  <text x="648" y="238" font-size="12.5" font-weight="bold" fill="#1d6a44">161 MiB（vs FullState 76.9× ↓）</text>
+
+  <rect x="634" y="262" width="256" height="68" rx="6" fill="#ffffff" stroke="#e5a397"/>
+  <text x="644" y="282" font-size="11" fill="#333">• 比 ReplaySSM 也狂降 39.9×</text>
+  <text x="644" y="300" font-size="11" fill="#333">• 18 层合计：216 GiB → 仅 2.8 GiB！</text>
+  <text x="644" y="319" font-size="11" font-weight="bold" fill="#1d6a44">• 彻底拔掉 HBM 带宽瓶颈！</text>
+
+  <!-- Card 4: Latency & Arithmetic Intensity -->
+  <rect x="921" y="48" width="284" height="296" rx="12" fill="#f3fbf6" stroke="#85c7a1" stroke-width="1.5"/>
+  <text x="1063" y="75" text-anchor="middle" font-size="15" font-weight="bold" fill="#1d6a44">④ 延迟 &amp; 算术强度（45.6× ↑）</text>
+
+  <text x="936" y="106" font-size="12" fill="#444">单层延迟（O=3）：</text>
+  <rect x="936" y="114" width="240" height="20" rx="3" fill="#e74c3c"/>
+  <text x="1056" y="128" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">FullState: 3.00 ms</text>
+  <rect x="936" y="140" width="96" height="20" rx="3" fill="#e67e22"/>
+  <text x="984" y="154" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">1.20 ms</text>
+  <text x="1040" y="154" font-size="11" fill="#b5651d">ReplaySSM</text>
+  <rect x="936" y="166" width="8" height="20" rx="2" fill="#1d7a4f"/>
+  <text x="952" y="180" font-size="12" font-weight="bold" fill="#1d6a44">OneLA: 0.0755 ms（39.7× ↑）</text>
+
+  <text x="936" y="210" font-size="12" fill="#444">算术强度（Roofline 跃迁）：</text>
+  <text x="936" y="232" font-size="12" fill="#c0392b">• FullState：≈ 0.88 FLOP/B</text>
+  <text x="936" y="252" font-size="12" fill="#b5651d">• ReplaySSM：≈ 1.94 FLOP/B</text>
+  <text x="936" y="274" font-size="13" font-weight="bold" fill="#1d6a44">• OneLA：40.0 FLOP/B（45.6× ↑）</text>
+
+  <rect x="936" y="288" width="254" height="42" rx="6" fill="#eaf7ef" stroke="#1d7a4f"/>
+  <text x="1063" y="306" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d6a44">O=7 单层同样从 10.9 ms → 0.308 ms</text>
+  <text x="1063" y="322" text-anchor="middle" font-size="11" fill="#333">端到端全模型 Decode 快 1.54~2.46×</text>
+</svg>

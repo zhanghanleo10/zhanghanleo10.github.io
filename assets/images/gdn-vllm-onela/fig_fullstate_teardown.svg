@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="630" viewBox="0 0 1220 630" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Arial, sans-serif">
+  <defs>
+    <marker id="arrR" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#c0392b"/>
+    </marker>
+    <marker id="arrB" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#3a5a8c"/>
+    </marker>
+    <marker id="arrO" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#b5651d"/>
+    </marker>
+    <marker id="arrG" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#1d7a4f"/>
+    </marker>
+  </defs>
+
+  <rect width="1220" height="630" fill="#ffffff"/>
+  <text x="610" y="32" text-anchor="middle" font-size="20" font-weight="bold" fill="#1f2d3d">vLLM-FullState 全流程拆解与三大病灶（以论文 R=4, W=512, O=3 单层为例）</text>
+
+  <!-- ==================== TOP: TIMELINE OF FULLSTATE ==================== -->
+  <rect x="15" y="48" width="1190" height="312" rx="12" fill="#fdf6f5" stroke="#e5a397" stroke-width="1.5"/>
+  <text x="32" y="74" font-size="15.5" font-weight="bold" fill="#a93226">FullState 到底在干啥？（生成 O=3 个编号 = Prefill + 2 步 Decode + 1 次 Beam 物理大搬家）</text>
+
+  <!-- Stage 0: Prefill -->
+  <rect x="30" y="92" width="126" height="248" rx="8" fill="#eaf7ef" stroke="#1d7a4f"/>
+  <text x="93" y="114" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1d6a44">0. Prefill 完成</text>
+  <rect x="48" y="135" width="90" height="72" rx="6" fill="#cdeedd" stroke="#1d7a4f" stroke-width="1.8"/>
+  <text x="93" y="165" text-anchor="middle" font-size="13" font-weight="bold" fill="#1d6a44">S_ctx</text>
+  <text x="93" y="185" text-anchor="middle" font-size="11" fill="#333">1 MiB / 请求</text>
+  <text x="93" y="200" text-anchor="middle" font-size="10.5" fill="#555">(4 请求 = 4 MiB)</text>
+  <text x="93" y="238" text-anchor="middle" font-size="11" fill="#333">选出第 1 个 SID</text>
+  <text x="93" y="256" text-anchor="middle" font-size="11" fill="#c0392b" font-weight="bold">展开 W=512 条</text>
+  <text x="93" y="274" text-anchor="middle" font-size="11" fill="#c0392b">→ 各自拷贝一份</text>
+  <text x="93" y="292" text-anchor="middle" font-size="11" fill="#c0392b">占满 2048 槽位</text>
+  <text x="93" y="316" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#c0392b">瞬间膨胀 512×</text>
+
+  <!-- Arrow 0->1 -->
+  <path d="M156 216 L184 216" stroke="#c0392b" stroke-width="2" marker-end="url(#arrR)"/>
+
+  <!-- Stage 1: Decode Step 1 -->
+  <rect x="188" y="92" width="275" height="248" rx="8" fill="#ffffff" stroke="#c0392b" stroke-width="1.5"/>
+  <text x="325" y="114" text-anchor="middle" font-size="13" font-weight="bold" fill="#c0392b">1. Decode Step 1（2048 Beams）</text>
+
+  <rect x="202" y="128" width="247" height="44" rx="6" fill="#fde2c4" stroke="#b5651d"/>
+  <text x="325" y="147" text-anchor="middle" font-size="12" font-weight="bold" fill="#8a4b0f">① 从 HBM 读入 2048 份旧矩阵</text>
+  <text x="325" y="164" text-anchor="middle" font-size="11" fill="#333">2048 × 1 MiB = 2 GiB 读取</text>
+
+  <path d="M325 172 L325 188" stroke="#b5651d" stroke-width="1.6" marker-end="url(#arrO)"/>
+
+  <rect x="202" y="191" width="247" height="50" rx="6" fill="#f4f8fd" stroke="#3a5a8c"/>
+  <text x="325" y="211" text-anchor="middle" font-size="12" font-weight="bold" fill="#2c4a7c">② 片上 1-token GEMV 递推</text>
+  <text x="325" y="229" text-anchor="middle" font-size="11" fill="#555">仅 ~7 d_v d_k FLOPs（算力极少，瞬间算完）</text>
+
+  <path d="M325 241 L325 257" stroke="#c0392b" stroke-width="1.6" marker-end="url(#arrR)"/>
+
+  <rect x="202" y="260" width="247" height="44" rx="6" fill="#fadbd8" stroke="#c0392b"/>
+  <text x="325" y="279" text-anchor="middle" font-size="12" font-weight="bold" fill="#a93226">③ 2048 份新矩阵原地写回 HBM</text>
+  <text x="325" y="296" text-anchor="middle" font-size="11" fill="#333">2048 × 1 MiB = 2 GiB 写入</text>
+
+  <text x="325" y="328" text-anchor="middle" font-size="12" font-weight="bold" fill="#c0392b">本步 HBM 流量：4 GiB（4096 MiB）</text>
+
+  <!-- Arrow 1->2 -->
+  <path d="M463 216 L491 216" stroke="#c0392b" stroke-width="2" marker-end="url(#arrR)"/>
+
+  <!-- Stage 2: Beam Selection + Physical State Copy -->
+  <rect x="495" y="92" width="388" height="248" rx="8" fill="#fffaf3" stroke="#d35400" stroke-width="1.8"/>
+  <text x="689" y="114" text-anchor="middle" font-size="13" font-weight="bold" fill="#b5651d">2. 全局 Top-K 选择 + 物理整矩阵大搬家！</text>
+  <text x="689" y="132" text-anchor="middle" font-size="11" fill="#555">因为矩阵已原地覆写，无法像 KV Cache 那样改指针共享</text>
+
+  <!-- Mini beam fork illustration -->
+  <g font-size="11" text-anchor="middle">
+    <!-- Parents -->
+    <rect x="515" y="146" width="88" height="32" rx="5" fill="#fde2c4" stroke="#b5651d"/><text x="559" y="166" font-weight="bold">父 Beam 0</text>
+    <rect x="515" y="196" width="88" height="32" rx="5" fill="#eeeeee" stroke="#999" stroke-dasharray="3 2"/><text x="559" y="216" fill="#888">父 Beam 1 ✗</text>
+    <rect x="515" y="246" width="88" height="32" rx="5" fill="#fde2c4" stroke="#b5651d"/><text x="559" y="266" font-weight="bold">父 Beam 2</text>
+
+    <!-- Children -->
+    <rect x="768" y="142" width="98" height="28" rx="5" fill="#fadbd8" stroke="#c0392b"/><text x="817" y="160">子 0（拷 1 MiB）</text>
+    <rect x="768" y="176" width="98" height="28" rx="5" fill="#fadbd8" stroke="#c0392b"/><text x="817" y="194">子 1（拷 1 MiB）</text>
+    <rect x="768" y="210" width="98" height="28" rx="5" fill="#fadbd8" stroke="#c0392b"/><text x="817" y="228">子 2（拷 1 MiB）</text>
+    <rect x="768" y="248" width="98" height="28" rx="5" fill="#fadbd8" stroke="#c0392b"/><text x="817" y="266">子 3（重排搬家）</text>
+  </g>
+  <path d="M603 158 L765 155" stroke="#c0392b" stroke-width="1.8" marker-end="url(#arrR)"/>
+  <path d="M603 162 L765 188" stroke="#c0392b" stroke-width="1.8" marker-end="url(#arrR)"/>
+  <path d="M603 166 L765 222" stroke="#c0392b" stroke-width="1.8" marker-end="url(#arrR)"/>
+  <path d="M603 262 L765 262" stroke="#b5651d" stroke-width="1.8" marker-end="url(#arrO)"/>
+  <text x="685" y="149" text-anchor="middle" font-size="10.5" fill="#c0392b" font-weight="bold">一父三子：整块 memcpy 3 份！</text>
+  <text x="685" y="214" text-anchor="middle" font-size="10.5" fill="#888">（被剪枝丢弃）</text>
+
+  <rect x="515" y="286" width="350" height="44" rx="6" fill="#fadbd8" stroke="#c0392b"/>
+  <text x="690" y="305" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#a93226">零有效计算！纯搬运：读 2 GiB + 写 2 GiB</text>
+  <text x="690" y="322" text-anchor="middle" font-size="12" font-weight="bold" fill="#c0392b">本步 HBM 流量：4 GiB（4096 MiB）</text>
+
+  <!-- Arrow 2->3 -->
+  <path d="M883 216 L911 216" stroke="#c0392b" stroke-width="2" marker-end="url(#arrR)"/>
+
+  <!-- Stage 3: Decode Step 2 -->
+  <rect x="915" y="92" width="275" height="248" rx="8" fill="#ffffff" stroke="#c0392b" stroke-width="1.5"/>
+  <text x="1052" y="114" text-anchor="middle" font-size="13" font-weight="bold" fill="#c0392b">3. Decode Step 2（再来一遍）</text>
+
+  <rect x="929" y="128" width="247" height="44" rx="6" fill="#fde2c4" stroke="#b5651d"/>
+  <text x="1052" y="147" text-anchor="middle" font-size="12" font-weight="bold" fill="#8a4b0f">① 再读 2048 份矩阵（2 GiB）</text>
+  <text x="1052" y="164" text-anchor="middle" font-size="11" fill="#333">每条 Beam 各自读各自的车位</text>
+
+  <path d="M1052 172 L1052 188" stroke="#b5651d" stroke-width="1.6" marker-end="url(#arrO)"/>
+
+  <rect x="929" y="191" width="247" height="50" rx="6" fill="#f4f8fd" stroke="#3a5a8c"/>
+  <text x="1052" y="211" text-anchor="middle" font-size="12" font-weight="bold" fill="#2c4a7c">② 片上 1-token GEMV 递推</text>
+  <text x="1052" y="229" text-anchor="middle" font-size="11" fill="#555">算力同样瞬间算完，全程等带宽</text>
+
+  <path d="M1052 241 L1052 257" stroke="#c0392b" stroke-width="1.6" marker-end="url(#arrR)"/>
+
+  <rect x="929" y="260" width="247" height="44" rx="6" fill="#fadbd8" stroke="#c0392b"/>
+  <text x="1052" y="279" text-anchor="middle" font-size="12" font-weight="bold" fill="#a93226">③ 再写回 2048 份矩阵（2 GiB）</text>
+  <text x="1052" y="296" text-anchor="middle" font-size="11" fill="#333">哪怕是最后一步也要写回</text>
+
+  <text x="1052" y="328" text-anchor="middle" font-size="12" font-weight="bold" fill="#c0392b">本步 HBM 流量：4 GiB（4096 MiB）</text>
+
+  <!-- ==================== BOTTOM: 3 QUANTITATIVE CARDS ==================== -->
+  <!-- Card 1: Memory Explosion -->
+  <rect x="15" y="376" width="380" height="238" rx="12" fill="#f8f9fc" stroke="#8aa8d6" stroke-width="1.5"/>
+  <text x="205" y="403" text-anchor="middle" font-size="15" font-weight="bold" fill="#2c4a7c">病灶① 显存爆炸：状态比模型大 22.5 倍！</text>
+  <text x="32" y="428" font-size="12" fill="#444">Qwen3.5-0.8B 全部模型权重（BF16）：仅 1.6 GiB</text>
+  <rect x="32" y="436" width="16" height="20" rx="3" fill="#3a5a8c"/>
+  <text x="56" y="451" font-size="11.5" font-weight="bold" fill="#3a5a8c">1.6 GiB</text>
+
+  <text x="32" y="478" font-size="12" fill="#444">6 层 FullAttn 共享 KV（L=5K, O=7）：仅 0.4 GiB</text>
+  <rect x="32" y="486" width="6" height="20" rx="2" fill="#1d7a4f"/>
+  <text x="46" y="501" font-size="11.5" font-weight="bold" fill="#1d7a4f">0.4 GiB</text>
+
+  <text x="32" y="528" font-size="12" font-weight="bold" fill="#c0392b">18 层 GDN FullState 状态（2048 Beams）：36 GiB！</text>
+  <rect x="32" y="536" width="340" height="24" rx="4" fill="#e74c3c"/>
+  <text x="202" y="553" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">36.0 GiB（18 层 × 2 GiB/层，吃掉半张 H100！）</text>
+
+  <text x="32" y="584" font-size="11.5" fill="#555">• 根因：2048 份状态里 99.9% 都是相同的 Prompt，</text>
+  <text x="32" y="602" font-size="11.5" fill="#555">  但原地覆写逼迫每条 Beam 存一份完整副本！</text>
+
+  <!-- Card 2: DRAM Traffic Breakdown -->
+  <rect x="415" y="376" width="390" height="238" rx="12" fill="#fdf8f2" stroke="#d9b48a" stroke-width="1.5"/>
+  <text x="610" y="403" text-anchor="middle" font-size="15" font-weight="bold" fill="#8a4b0f">病灶② 流量黑洞：生成 3 个编号搬 216 GiB！</text>
+  <text x="432" y="428" font-size="12" fill="#444">单层 GDN 在 O=3（2 步 Decode + 1 次搬家）流量拆分：</text>
+
+  <!-- Stacked bar -->
+  <rect x="432" y="440" width="118" height="36" fill="#f39c12" stroke="#b5651d"/>
+  <text x="491" y="456" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">Step 1 读写</text>
+  <text x="491" y="471" text-anchor="middle" font-size="11" fill="#fff">4 GiB</text>
+
+  <rect x="550" y="440" width="118" height="36" fill="#e74c3c" stroke="#a93226"/>
+  <text x="609" y="456" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">重排拷贝</text>
+  <text x="609" y="471" text-anchor="middle" font-size="11" fill="#fff">4 GiB</text>
+
+  <rect x="668" y="440" width="118" height="36" fill="#f39c12" stroke="#b5651d"/>
+  <text x="727" y="456" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">Step 2 读写</text>
+  <text x="727" y="471" text-anchor="middle" font-size="11" fill="#fff">4 GiB</text>
+
+  <text x="610" y="498" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#c0392b">单层合计 = 12 GiB（论文实测 12.1 GiB ✅）</text>
+  <text x="610" y="518" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#a93226">18 层全模型合计 = 216 GiB 显存搬运！</text>
+
+  <text x="432" y="546" font-size="11.5" fill="#444">• 其中 1/3（4 GiB/层）花在“纯拷贝搬家”，零计算！</text>
+  <text x="432" y="566" font-size="11.5" fill="#444">• 论文实测单层耗时：O=3 需 3.00 ms，O=7 需 10.9 ms</text>
+  <text x="432" y="586" font-size="11.5" fill="#444">  → 18 层光 GDN 状态就耗时 54 ms（O=3）~ 196 ms（O=7）</text>
+  <text x="432" y="604" font-size="11.5" fill="#8a4b0f">  （几乎 100% 是按 HBM 带宽硬搬数据的时间）</text>
+
+  <!-- Card 3: Roofline Arithmetic Intensity -->
+  <rect x="825" y="376" width="380" height="238" rx="12" fill="#f3fbf6" stroke="#85c7a1" stroke-width="1.5"/>
+  <text x="1015" y="403" text-anchor="middle" font-size="15" font-weight="bold" fill="#1d6a44">病灶③ Roofline：算力闲置 &gt;98%！</text>
+
+  <!-- Mini Roofline Chart -->
+  <line x1="860" y1="548" x2="1180" y2="548" stroke="#555" stroke-width="1.5"/>
+  <line x1="860" y1="548" x2="860" y2="424" stroke="#555" stroke-width="1.5"/>
+  <text x="1175" y="564" text-anchor="end" font-size="10.5" fill="#555">算术强度 (FLOP/B, 对数轴)</text>
+  <text x="866" y="434" font-size="10.5" fill="#555">吞吐</text>
+
+  <!-- Roofline curve -->
+  <path d="M860 546 L1040 442 L1175 442" stroke="#2c4a7c" stroke-width="2.5" fill="none"/>
+  <text x="1115" y="435" text-anchor="middle" font-size="10.5" fill="#2c4a7c" font-weight="bold">算力天花板 (Compute)</text>
+  <text x="935" y="476" text-anchor="middle" font-size="10.5" fill="#2c4a7c" transform="rotate(-30 935 476)">带宽斜坡 (HBM)</text>
+
+  <!-- FullState point -->
+  <circle cx="888" cy="530" r="6" fill="#c0392b"/>
+  <text x="900" y="534" font-size="11" font-weight="bold" fill="#c0392b">FullState: 0.88</text>
+
+  <!-- ReplaySSM point -->
+  <circle cx="916" cy="514" r="5" fill="#e67e22"/>
+  <text x="928" y="517" font-size="10.5" fill="#b5651d">ReplaySSM: 1.94</text>
+
+  <!-- OneLA point -->
+  <circle cx="1018" cy="455" r="6" fill="#1d7a4f"/>
+  <text x="1028" y="465" font-size="11" font-weight="bold" fill="#1d7a4f">OneLA: 40.0 (45.6×↑)</text>
+
+  <text x="842" y="584" font-size="11.5" fill="#333">• 单步仅 ~7 d_v d_k FLOPs ÷ 8~12 d_v d_k Bytes</text>
+  <text x="842" y="602" font-size="11.5" font-weight="bold" fill="#c0392b">  ≈ 0.88 FLOP/B → 彻底趴在 HBM 带宽地板上！</text>
+</svg>

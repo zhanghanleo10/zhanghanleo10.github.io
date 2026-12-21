@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Arial, sans-serif">
+  <defs>
+    <symbol id="mat" viewBox="0 0 60 60">
+      <rect x="1" y="1" width="58" height="58" fill="#dbe7f7" stroke="#3a5a8c" stroke-width="2"/>
+      <path d="M15 1V59M30 1V59M45 1V59M1 15H59M1 30H59M1 45H59" stroke="#3a5a8c" stroke-width="1"/>
+    </symbol>
+    <symbol id="matO" viewBox="0 0 60 60">
+      <rect x="1" y="1" width="58" height="58" fill="#fde2c4" stroke="#b5651d" stroke-width="2"/>
+      <path d="M15 1V59M30 1V59M45 1V59M1 15H59M1 30H59M1 45H59" stroke="#b5651d" stroke-width="1"/>
+    </symbol>
+    <symbol id="matG" viewBox="0 0 60 60">
+      <rect x="1" y="1" width="58" height="58" fill="#cdeedd" stroke="#1d7a4f" stroke-width="2"/>
+      <path d="M15 1V59M30 1V59M45 1V59M1 15H59M1 30H59M1 45H59" stroke="#1d7a4f" stroke-width="1"/>
+    </symbol>
+    <marker id="arr" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+    <marker id="arrG" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1d7a4f"/>
+    </marker>
+    <marker id="arrO" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b5651d"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="500" fill="#ffffff"/>
+
+  <!-- Panel 1: FullState -->
+  <rect x="10" y="10" width="380" height="480" rx="12" fill="#f7f9fc" stroke="#9aaccc"/>
+  <text x="200" y="40" text-anchor="middle" font-size="20" font-weight="bold" fill="#2c3e50">① vLLM-FullState</text>
+  <text x="200" y="62" text-anchor="middle" font-size="13" fill="#555">每个活跃 beam 一份完整 S（dv×dk）</text>
+
+  <use href="#mat" x="45" y="110" width="70" height="70"/>
+  <text x="80" y="200" text-anchor="middle" font-size="13">beam 0</text>
+  <use href="#mat" x="45" y="290" width="70" height="70"/>
+  <text x="80" y="380" text-anchor="middle" font-size="13">beam 1</text>
+
+  <use href="#mat" x="265" y="80" width="62" height="62"/>
+  <use href="#mat" x="265" y="165" width="62" height="62"/>
+  <use href="#mat" x="265" y="250" width="62" height="62"/>
+  <use href="#mat" x="265" y="335" width="62" height="62"/>
+
+  <path d="M118 140 L262 112" stroke="#c0392b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+  <path d="M118 145 L262 196" stroke="#c0392b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+  <path d="M118 150 L262 280" stroke="#c0392b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+  <path d="M118 325 L262 365" stroke="#c0392b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+  <text x="190" y="245" text-anchor="middle" font-size="12" fill="#c0392b" transform="rotate(-28 190 245)">整矩阵拷贝</text>
+
+  <text x="80" y="420" text-anchor="middle" font-size="13" fill="#333">Step t-1：2 份</text>
+  <text x="296" y="420" text-anchor="middle" font-size="13" fill="#333">Step t：4 份</text>
+  <text x="200" y="450" text-anchor="middle" font-size="13" fill="#c0392b">容量 Θ(W·dv·dk)；每步整矩阵读 + 写回</text>
+  <text x="200" y="472" text-anchor="middle" font-size="13" fill="#c0392b">beam 重排 / 扇出 ⇒ state 拷贝</text>
+
+  <!-- Panel 2: ReplaySSM -->
+  <rect x="410" y="10" width="380" height="480" rx="12" fill="#fdf8f2" stroke="#d9b48a"/>
+  <text x="600" y="40" text-anchor="middle" font-size="20" font-weight="bold" fill="#2c3e50">② vLLM-ReplaySSM</text>
+  <text x="600" y="62" text-anchor="middle" font-size="13" fill="#555">块边界 checkpoint + 每个 beam 独立重放</text>
+
+  <rect x="430" y="80" width="70" height="26" fill="#e8e8e8" stroke="#888"/>
+  <text x="465" y="98" text-anchor="middle" font-size="12">Block 0</text>
+  <rect x="500" y="80" width="70" height="26" fill="#e8e8e8" stroke="#888"/>
+  <text x="535" y="98" text-anchor="middle" font-size="12">…</text>
+  <rect x="570" y="80" width="70" height="26" fill="#e8e8e8" stroke="#888"/>
+  <text x="605" y="98" text-anchor="middle" font-size="12">Block n</text>
+  <rect x="640" y="80" width="120" height="26" fill="#fde2c4" stroke="#b5651d"/>
+  <text x="700" y="98" text-anchor="middle" font-size="12">Prompt Tail ρ</text>
+  <path d="M640 76 V112" stroke="#b5651d" stroke-dasharray="4 3" stroke-width="2"/>
+  <text x="640" y="124" text-anchor="middle" font-size="11" fill="#b5651d">checkpoint 只落在块边界</text>
+
+  <use href="#matO" x="440" y="230" width="66" height="66"/>
+  <text x="473" y="315" text-anchor="middle" font-size="13">S (ckpt)</text>
+
+  <g font-size="12">
+    <rect x="575" y="150" width="125" height="30" rx="6" fill="#fde2c4" stroke="#b5651d"/>
+    <text x="637" y="170" text-anchor="middle">重放 ρ + t 个 token</text>
+    <rect x="575" y="210" width="125" height="30" rx="6" fill="#fde2c4" stroke="#b5651d"/>
+    <text x="637" y="230" text-anchor="middle">重放 ρ + t 个 token</text>
+    <rect x="575" y="270" width="125" height="30" rx="6" fill="#fde2c4" stroke="#b5651d"/>
+    <text x="637" y="290" text-anchor="middle">重放 ρ + t 个 token</text>
+    <rect x="575" y="330" width="125" height="30" rx="6" fill="#fde2c4" stroke="#b5651d"/>
+    <text x="637" y="350" text-anchor="middle">重放 ρ + t 个 token</text>
+    <rect x="715" y="150" width="58" height="30" rx="6" fill="#fff" stroke="#888"/>
+    <text x="744" y="170" text-anchor="middle">token</text>
+    <rect x="715" y="210" width="58" height="30" rx="6" fill="#fff" stroke="#888"/>
+    <text x="744" y="230" text-anchor="middle">token</text>
+    <rect x="715" y="270" width="58" height="30" rx="6" fill="#fff" stroke="#888"/>
+    <text x="744" y="290" text-anchor="middle">token</text>
+    <rect x="715" y="330" width="58" height="30" rx="6" fill="#fff" stroke="#888"/>
+    <text x="744" y="350" text-anchor="middle">token</text>
+  </g>
+  <path d="M508 255 L572 165" stroke="#b5651d" stroke-width="2" fill="none" marker-end="url(#arrO)"/>
+  <path d="M508 260 L572 225" stroke="#b5651d" stroke-width="2" fill="none" marker-end="url(#arrO)"/>
+  <path d="M508 268 L572 285" stroke="#b5651d" stroke-width="2" fill="none" marker-end="url(#arrO)"/>
+  <path d="M508 275 L572 343" stroke="#b5651d" stroke-width="2" fill="none" marker-end="url(#arrO)"/>
+  <text x="540" y="385" text-anchor="middle" font-size="12" fill="#b5651d">每个 beam 各自 load 一次</text>
+
+  <text x="600" y="430" text-anchor="middle" font-size="13" fill="#b5651d">每个 beam = 一个独立 request</text>
+  <text x="600" y="452" text-anchor="middle" font-size="13" fill="#b5651d">不跨步保留重放结果，尾部 ρ 每步都要重算</text>
+  <text x="600" y="474" text-anchor="middle" font-size="13" fill="#b5651d">无跨 beam 复用 checkpoint</text>
+
+  <!-- Panel 3: OneLA -->
+  <rect x="810" y="10" width="380" height="480" rx="12" fill="#f3fbf6" stroke="#8cc9a6"/>
+  <text x="1000" y="40" text-anchor="middle" font-size="20" font-weight="bold" fill="#2c3e50">③ OneLA</text>
+  <text x="1000" y="62" text-anchor="middle" font-size="13" fill="#555">共享 S_ctx + 只追加 GTR + 祖先索引</text>
+
+  <use href="#matG" x="830" y="210" width="72" height="72"/>
+  <text x="866" y="300" text-anchor="middle" font-size="13">S_ctx</text>
+  <text x="866" y="318" text-anchor="middle" font-size="11" fill="#555">每请求 1 份</text>
+
+  <!-- GTR pool -->
+  <text x="1040" y="90" text-anchor="middle" font-size="12" fill="#1d7a4f">物理 GTR 池（只追加、不移动）</text>
+  <text x="922" y="117" font-size="12" fill="#333">t-1</text>
+  <g font-size="11">
+    <rect x="950" y="102" width="52" height="22" fill="#cdeedd" stroke="#1d7a4f"/><text x="976" y="117" text-anchor="middle">r₀,₀</text>
+    <rect x="1004" y="102" width="52" height="22" fill="#cdeedd" stroke="#1d7a4f"/><text x="1030" y="117" text-anchor="middle">r₀,₁</text>
+    <rect x="1058" y="102" width="52" height="22" fill="#f4f4f4" stroke="#aaa" stroke-dasharray="3 2"/><text x="1084" y="117" text-anchor="middle" fill="#999">空</text>
+    <rect x="1112" y="102" width="52" height="22" fill="#f4f4f4" stroke="#aaa" stroke-dasharray="3 2"/><text x="1138" y="117" text-anchor="middle" fill="#999">空</text>
+  </g>
+  <text x="922" y="147" font-size="12" fill="#333">t</text>
+  <g font-size="11">
+    <rect x="950" y="132" width="52" height="22" fill="#cdeedd" stroke="#1d7a4f"/><text x="976" y="147" text-anchor="middle">r₁,₀</text>
+    <rect x="1004" y="132" width="52" height="22" fill="#cdeedd" stroke="#1d7a4f"/><text x="1030" y="147" text-anchor="middle">r₁,₁</text>
+    <rect x="1058" y="132" width="52" height="22" fill="#cdeedd" stroke="#1d7a4f"/><text x="1084" y="147" text-anchor="middle">r₁,₂</text>
+    <rect x="1112" y="132" width="52" height="22" fill="#cdeedd" stroke="#1d7a4f"/><text x="1138" y="147" text-anchor="middle">r₁,₃</text>
+  </g>
+  <text x="1056" y="172" text-anchor="middle" font-size="11" fill="#555">每条 GTR = (α, δ, k)，O(dv + dk)</text>
+
+  <!-- logical tree -->
+  <text x="1060" y="200" text-anchor="middle" font-size="12" fill="#1d7a4f">逻辑 beam 树（祖先索引 hₜ(b, j)）</text>
+  <g font-size="11">
+    <rect x="955" y="235" width="56" height="24" rx="5" fill="#cdeedd" stroke="#1d7a4f"/><text x="983" y="251" text-anchor="middle">r₀,₀</text>
+    <rect x="955" y="325" width="56" height="24" rx="5" fill="#cdeedd" stroke="#1d7a4f"/><text x="983" y="341" text-anchor="middle">r₀,₁</text>
+    <rect x="1090" y="215" width="56" height="24" rx="5" fill="#cdeedd" stroke="#1d7a4f"/><text x="1118" y="231" text-anchor="middle">r₁,₀</text>
+    <rect x="1090" y="260" width="56" height="24" rx="5" fill="#cdeedd" stroke="#1d7a4f"/><text x="1118" y="276" text-anchor="middle">r₁,₁</text>
+    <rect x="1090" y="305" width="56" height="24" rx="5" fill="#cdeedd" stroke="#1d7a4f"/><text x="1118" y="321" text-anchor="middle">r₁,₂</text>
+    <rect x="1090" y="350" width="56" height="24" rx="5" fill="#cdeedd" stroke="#1d7a4f"/><text x="1118" y="366" text-anchor="middle">r₁,₃</text>
+  </g>
+  <path d="M904 240 L952 247" stroke="#1d7a4f" stroke-width="2" fill="none" marker-end="url(#arrG)"/>
+  <path d="M904 255 L952 335" stroke="#1d7a4f" stroke-width="2" fill="none" marker-end="url(#arrG)"/>
+  <path d="M1013 245 L1087 228" stroke="#1d7a4f" stroke-width="1.6" fill="none" marker-end="url(#arrG)"/>
+  <path d="M1013 249 L1087 271" stroke="#1d7a4f" stroke-width="1.6" fill="none" marker-end="url(#arrG)"/>
+  <path d="M1013 253 L1087 315" stroke="#1d7a4f" stroke-width="1.6" fill="none" marker-end="url(#arrG)"/>
+  <path d="M1013 338 L1087 360" stroke="#1d7a4f" stroke-width="1.6" fill="none" marker-end="url(#arrG)"/>
+
+  <text x="1000" y="430" text-anchor="middle" font-size="13" fill="#1d7a4f">容量 O(dv·dk + T·W·(dv+dk))</text>
+  <text x="1000" y="452" text-anchor="middle" font-size="13" fill="#1d7a4f">beam 重排 / 扇出只改索引，不搬数据</text>
+  <text x="1000" y="474" text-anchor="middle" font-size="13" fill="#1d7a4f">不构建任何 per-beam 状态矩阵</text>
+</svg>

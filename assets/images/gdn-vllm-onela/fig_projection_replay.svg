@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1150" height="470" viewBox="0 0 1150 470" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Arial, sans-serif">
+  <defs>
+    <symbol id="m" viewBox="0 0 60 60">
+      <rect x="1" y="1" width="58" height="58" fill="#dbe7f7" stroke="#3a5a8c" stroke-width="2"/>
+      <path d="M15 1V59M30 1V59M45 1V59M1 15H59M1 30H59M1 45H59" stroke="#3a5a8c" stroke-width="1"/>
+    </symbol>
+    <symbol id="mg" viewBox="0 0 60 60">
+      <rect x="1" y="1" width="58" height="58" fill="#cdeedd" stroke="#1d7a4f" stroke-width="2"/>
+      <path d="M15 1V59M30 1V59M45 1V59M1 15H59M1 30H59M1 45H59" stroke="#1d7a4f" stroke-width="1"/>
+    </symbol>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+  </defs>
+  <rect width="1150" height="470" fill="#fff"/>
+
+  <!-- top -->
+  <rect x="10" y="10" width="1130" height="200" rx="12" fill="#f7f9fc" stroke="#9aaccc"/>
+  <text x="25" y="38" font-size="17" font-weight="bold" fill="#2c3e50">朴素做法（FullState / ReplaySSM）：沿祖先链逐步重建 dv×dk 状态矩阵</text>
+
+  <use href="#mg" x="40" y="65" width="80" height="80"/>
+  <text x="80" y="165" text-anchor="middle" font-size="13">S_ctx</text>
+  <path d="M125 105 H205" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <text x="165" y="96" text-anchor="middle" font-size="13">r₀</text>
+  <use href="#m" x="210" y="65" width="80" height="80"/>
+  <text x="250" y="165" text-anchor="middle" font-size="13">S₀</text>
+  <path d="M295 105 H375" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <text x="335" y="96" text-anchor="middle" font-size="13">r₁</text>
+  <use href="#m" x="380" y="65" width="80" height="80"/>
+  <text x="420" y="165" text-anchor="middle" font-size="13">S₁</text>
+  <text x="510" y="112" text-anchor="middle" font-size="22">⋯</text>
+  <path d="M465 105 H480 M540 105 H575" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <use href="#m" x="580" y="65" width="80" height="80"/>
+  <text x="620" y="165" text-anchor="middle" font-size="13">S_{t-1}</text>
+  <path d="M665 105 H745" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <text x="705" y="96" text-anchor="middle" font-size="13">· q_t</text>
+  <rect x="752" y="65" width="18" height="80" fill="#fff3c4" stroke="#b08900" stroke-width="2"/>
+  <text x="761" y="165" text-anchor="middle" font-size="13">o_t</text>
+  <text x="800" y="85" font-size="13" fill="#c0392b">每一步：O(dv·dk) 计算</text>
+  <text x="800" y="108" font-size="13" fill="#c0392b">每个 beam 都要读 / 写整矩阵</text>
+  <text x="800" y="131" font-size="13" fill="#c0392b">GEMV，算术强度 ≈ 1 FLOP/B</text>
+  <text x="800" y="154" font-size="13" fill="#c0392b">→ 严重访存受限</text>
+
+  <!-- bottom -->
+  <rect x="10" y="225" width="1130" height="235" rx="12" fill="#f3fbf6" stroke="#8cc9a6"/>
+  <text x="25" y="253" font-size="17" font-weight="bold" fill="#2c3e50">OneLA 投影回放：只在“当前 q_t / k_t 的投影向量”上回放 GTR</text>
+
+  <use href="#mg" x="40" y="285" width="80" height="80"/>
+  <text x="80" y="385" text-anchor="middle" font-size="13">S_ctx</text>
+  <path d="M125 325 H165" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <text x="145" y="316" text-anchor="middle" font-size="12">· q_t</text>
+  <rect x="172" y="285" width="18" height="80" fill="#fff3c4" stroke="#b08900" stroke-width="2"/>
+  <text x="181" y="385" text-anchor="middle" font-size="12">S_ctx·q_t</text>
+
+  <rect x="215" y="308" width="54" height="34" rx="6" fill="#cdeedd" stroke="#1d7a4f"/>
+  <text x="242" y="330" text-anchor="middle" font-size="13">r₀</text>
+  <path d="M192 325 H212 M271 325 H296" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="302" y="285" width="18" height="80" fill="#fff3c4" stroke="#b08900" stroke-width="2"/>
+  <text x="311" y="385" text-anchor="middle" font-size="12">S₀·q_t</text>
+
+  <rect x="345" y="308" width="80" height="34" rx="6" fill="#cdeedd" stroke="#1d7a4f"/>
+  <text x="385" y="330" text-anchor="middle" font-size="13">r₁ ⋯ r_{t-2}</text>
+  <path d="M322 325 H342 M427 325 H452" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="458" y="285" width="18" height="80" fill="#fff3c4" stroke="#b08900" stroke-width="2"/>
+  <text x="467" y="385" text-anchor="middle" font-size="12">S_{t-2}·q_t</text>
+
+  <rect x="505" y="308" width="60" height="34" rx="6" fill="#cdeedd" stroke="#1d7a4f"/>
+  <text x="535" y="330" text-anchor="middle" font-size="13">r_{t-1}</text>
+  <path d="M478 325 H502 M567 325 H592" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="598" y="285" width="18" height="80" fill="#fff3c4" stroke="#b08900" stroke-width="2"/>
+  <text x="607" y="385" text-anchor="middle" font-size="12">S_{t-1}·q_t</text>
+
+  <path d="M618 325 H660" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="666" y="285" width="18" height="80" fill="#ffe0d6" stroke="#c0392b" stroke-width="2"/>
+  <text x="675" y="385" text-anchor="middle" font-size="13">o_t</text>
+
+  <rect x="720" y="275" width="405" height="170" rx="10" fill="#ffffff" stroke="#8cc9a6"/>
+  <text x="735" y="300" font-size="14" font-weight="bold" fill="#1d7a4f">单步回放（向量运算，O(dv+dk)）</text>
+  <text x="735" y="326" font-size="14">u⁽ʲ⁾ = α_j · u⁽ʲ⁻¹⁾ + δ_j · (k_jᵀ q_t)</text>
+  <text x="735" y="348" font-size="12" fill="#555">　　　　　　　　　　　　 └─ 一个标量点积</text>
+  <text x="735" y="374" font-size="13">u_k 同理（把 q_t 换成 k_t），用于求 δ_t：</text>
+  <text x="735" y="398" font-size="13">δ_t = β_t (v_t − α_t · u_k)，o_t = α_t · u_q + δ_t (k_tᵀ q_t)</text>
+  <text x="735" y="428" font-size="13" fill="#c0392b">S_ctx·[q, k] 跨 beam 共享 → 变成 GEMM，可复用片上数据</text>
+</svg>
