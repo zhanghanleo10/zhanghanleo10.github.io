@@ -83,6 +83,14 @@ $$
 o_t = \sum_{i=1}^{t} v_i (k_i^\top q_t) = \Big(\underbrace{\sum_{i=1}^{t} v_i k_i^\top}_{S_t \in \mathbb{R}^{d_v \times d_k}}\Big)\, q_t \quad\Longrightarrow\quad S_t = S_{t-1} + v_t k_t^\top,\quad o_t = S_t q_t
 $$
 
+**为什么每来一个 token，只需多算一个外积？** 以第 4 个 token 为例，前三项已经算过了。
+
+$$
+S_4 = \underbrace{v_1 k_1^\top + v_2 k_2^\top + v_3 k_3^\top}_{S_3} + v_4 k_4^\top
+$$
+
+每一项只取决于对应 token 的 $$k_i$$ 和 $$v_i$$，与当前的 Query 无关。即使 $$q_3$$ 换成了 $$q_4$$，也能复用 $$S_3$$，只加上新 token 的外积 $$v_4 k_4^\top$$，再用 $$q_4$$ 读出 $$o_4 = S_4 q_4$$。
+
 **从矩阵维度与 Infra 视角拆解，为什么必须去掉这两样东西？**
 
 1. **去掉 `exp`：为了解锁“矩阵乘法结合律”，彻底消灭 $$L$$ 维度**
@@ -94,7 +102,7 @@ $$
      (q_t K^\top)\, V \;=\; q_t\, \underbrace{(K^\top V)}_{d \times d}
      $$
 
-     历史所有 $$(k_i, v_i)$$ 得以提前合并进固定大小 $$d \times d$$ 的关联记忆矩阵 $$S_t$$，与序列长度 $$L$$ 脱钩！每来一个新 token 只需做一次增量外积 $$S_t = S_{t-1} + v_t k_t^\top$$，旧的 $$k_t, v_t$$ 直接丢弃。
+     这里用行向量写法，$$K^\top V$$ 就是上面 $$S_t$$ 的转置。推理时只需保留这个固定大小的 $$d \times d$$ 矩阵，无需逐个缓存历史 token 的 K 和 V。
    - 这也是 **“Linear（线性）”Attention** 名字的真正含义：并非整个模型没有非线性（FFN、Conv+SiLU、门控都是非线性的），而是去掉了套在 $$q^\top k$$ 外面的非线性 `exp`。
 
 2. **去掉分母：为了数值稳定与算子简洁（由现代归一化层接管）**
