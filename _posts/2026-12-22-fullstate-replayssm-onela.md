@@ -97,10 +97,12 @@ $$
 对每个矩阵元素，衰减约 1 次浮点运算，读旧值、外积更新、读输出各约 1 次乘加。按一次乘加计 2 FLOP，略去向量项，只算递推主体的算术强度为
 
 $$
+\begin{aligned}
 \mathrm{AI}_{\mathrm{full}}
-\approx \frac{RW H_v d_v d_k(1+2+2+2)}
-{RW H_v d_v d_k(4+4)}
-=\frac78=0.875\ \mathrm{FLOP/B}.
+&\approx \frac{RW H_v d_v d_k(1+2+2+2)}
+{RW H_v d_v d_k(4+4)}\\
+&=\frac78=0.875\ \mathrm{FLOP/B}.
+\end{aligned}
 $$
 
 分子和分母里的 Beam 宽度 $$W$$ 约掉了。多加一条 Beam，多做一份计算，也多搬一整份矩阵。**其中一半状态流量花在写回上。能不能先把这一步的改动记下来，过几步再写矩阵？**
@@ -357,11 +359,14 @@ OneLA 每步重新投影，也要回读历史记录。不过，回放读到的�
 
 ### 7.2 40 FLOP/B 是怎么来的？
 
-先只算初始投影。一个块读入 $$B_Vd_k$$ 个 FP32 元素，为 $$G$$ 条 Beam 各算两次矩阵乘向量。按每个乘加 2 FLOP 估算，可以算出只针对状态读取的比值。
+先只算初始投影。一个块读入 $$B_Vd_k$$ 个 FP32 元素，为 $$G$$ 条 Beam 各算两次矩阵乘向量。按每个乘加 2 FLOP 估算，把两次投影的运算量除以块内加载状态的字节数，得到
 
 $$
-\frac{\text{两次投影的 FLOP}}{\text{块内加载状态的字节数}}
-\approx\frac{2\times2B_Vd_kG}{4B_Vd_k}=G\ \mathrm{FLOP/B}.
+\begin{aligned}
+\mathrm{AI}_{\mathrm{ctx}}
+&\approx\frac{2\times2B_Vd_kG}{4B_Vd_k}\\
+&=G\ \mathrm{FLOP/B}.
+\end{aligned}
 $$
 
 这里的 $$G$$ 留在分子里了。回看 FullState 的 $$7/8$$，就能看出跨 Beam 复用为什么有用。示例中 $$G=32$$，这个局部比值就是 32。它只算了状态分片的读取。
