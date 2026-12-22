@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "OneLA 论文解读（Infra 视角 × 零基础吃透 LinearAttn）：结合 vLLM 与 Qwen3.5"
-description: "面向具备 LLM 推理 / Infra 基础但初识 Linear Attention 的读者，结合 vLLM 与 Qwen3.5，彻底讲透 GDN 原理、Prefill/Decode 执行核、FullState 与 ReplaySSM 的四笔账、一步步压缩到 OneLA，以及最后一层 FullAttn 的本质区别。"
+description: "从 Qwen3.5 的 GDN 递推与 vLLM 内核出发，用两轮 Beam Search 看 FullState、ReplaySSM 和 OneLA 如何管理状态，推导投影回放与祖先索引更新。"
 date: 2026-12-21
 category: "生成式推荐"
 tags: [OneLA, GDN, Qwen3.5, vLLM, FullState, ReplaySSM, Beam Search, 生成式推荐]
@@ -12,34 +12,34 @@ mermaid: true
 
 > 论文：*OneLA: Scaling Linear-Attention Decoding to Large Beams in Generative Recommendation*（HKU × 快手，arXiv:2609.12399）
 > **面向读者**：有 LLM 推理 / Infra 基础（熟悉 KV Cache、PagedAttention、Prefix Caching、HBM/SRAM、GEMV vs GEMM、Roofline），但**此前没接触过 Linear Attention / SSM / GDN**。
-> 本文会把 **GDN 原理 → vLLM 计算方式 → FullState 显存/算术强度手算 → ReplaySSM 优化与瓶颈 → 一步步压缩到 OneLA → 最后一层（及每 4 层）FullAttn 的本质区别** 全部讲透。
+> 第 2～3 节讲 GDN 公式与 vLLM 的 Prefill、Decode 内核。第 4～6 节沿同一棵 Beam 树，比较 [FullState](#fullstate)、[ReplaySSM](#replayssm) 和 [OneLA](#onela)。
 
 ---
 
 ## 0. 全景速览：一句话抓住核心矛盾
 
-如果你熟悉 Transformer 推理，先建立一个最核心的对照认知：
+同一段 Prompt 分出 512 条 Beam，最先要看的是这些 Beam 能共享哪些数据。
 
-- **标准 Softmax Attention（FullAttn）** 的状态是 **KV Cache** —— **只追加、不可变（Append-Only）**。所以天然支持 PagedAttention 和 Prefix Caching：512 个 beam 共用同一份 prompt KV，分叉只需要改 Block Table 指针，零拷贝。
-- **线性注意力（GDN）** 的状态是一张固定大小的矩阵 $$S \in \mathbb{R}^{d_v \times d_k}$$ —— **每步原地稠密覆写（In-Place Dense Overwrite）**。它消灭了“序列长度 $$L$$”的显存增长，但只要走出 1 步，不同 beam 的矩阵就彻底分道扬镳，没法共享，反而把 **beam 宽度 $$W$$** 变成了显存与带宽灾难。
+- **Full Attention** 追加新的 KV。多个 Beam 可以共享已有的完整缓存块，写入未满的尾块时可能需要复制。
+- **GDN** 把历史压进一张固定大小的矩阵 $$S\in\mathbb{R}^{d_v\times d_k}$$。FullState 为每条活跃 Beam 保留自己的最新状态，序列变长不增加矩阵大小，Beam 数翻倍却会让状态容量翻倍。
 
 | 方案 | 每个 Beam 存什么 | Beam 分叉 / 重排 | 单层状态容量（R=4, W=512, O=3） | 单层 DRAM 流量（O=3） | 核心算子算术强度 | GDN 延迟（O=3 / O=7） |
 |---|---|---|---|---|---|---|
-| **vLLM-FullState** | 各自 1 份完整 $$S$$（1 MiB/层） | 整矩阵拷贝（读+写 2 MiB） | ≈ 2051 MiB | ≈ 12.1 GiB | ≈ 0.88 FLOP/B | 3.00 / 10.9 ms |
+| **vLLM-FullState** | 各自 1 份完整 $$S$$（1 MiB/层） | 可重映射槽位，复制一份读写 2 MiB | ≈ 2051 MiB | ≈ 12.1 GiB | ≈ 0.88 FLOP/B | 3.00 / 10.9 ms |
 | **vLLM-ReplaySSM** | 块边界 checkpoint + 独立重放 | 当新 request 从 checkpoint 重放 | 与 FullState 同量级 | ≈ 6.3 GiB | ≈ 1.94 FLOP/B | 1.20 / 4.06 ms |
-| **OneLA** | **每请求 1 份 $$S_{ctx}$$ + 8 KiB/步的 GTR** | **只改几个 int32 祖先索引** | **36.3 MiB（56.5× ↓）** | **161 MiB（76.9× ↓）** | **40.0 FLOP/B（45.6× ↑）** | **0.0755 / 0.308 ms** |
+| **OneLA** | **每请求一份 $$S_{ctx}$$，每条 Beam 每步约 8 KiB 的 GTR** | **只改祖先索引** | **36.3 MiB（56.5× ↓）** | **161 MiB（76.9× ↓）** | **40.0 FLOP/B（45.6× ↑）** | **0.0755 / 0.308 ms** |
 
-**OneLA 干的事本质上只有一句话**：在“长共享 Prompt + 短生成后缀 + 大 Beam”的生成式推荐场景下，**把 GDN 的后缀部分改造成像 FullAttn KV Cache 一样的“共享前缀 + 只追加后缀 + Block Table 索引”，并把跨 Beam 的前缀投影合成一次 GEMM。**
+**OneLA 让同一请求的所有 Beam 共用 Prompt 末尾的状态。** 每步只追加更新记录，分叉时[继承祖先索引](#beam-ancestry)，计算时[回放两个投影](#projection-replay)。
 
 [![三种方案状态组织对比](/assets/images/gdn-vllm-onela/fig_state_layout.svg)](/assets/images/gdn-vllm-onela/fig_state_layout.svg)
 
-*三种方案状态组织对比（点击可查看原尺寸 SVG）*
+*表中数据来自 [OneLA 论文图 8](https://arxiv.org/html/2609.12399v1#S4.SS4)。图示对应论文中的基线，FullState 的拷贝方式和 ReplaySSM 的前缀命中位置取决于实现。*
 
 ---
 
 ## 1. 背景：生成式推荐（GR）的大 Beam 负载特征
 
-生成式推荐（OneRec、OneReason 等）把每个商品编码为一段很短的离散语义 ID（SID），例如 $$\mathbf{s}_i=(s_i^1,\dots,s_i^T)$$（$$T \approx 3\text{–}7$$）。模型读入很长的用户历史行为 Prompt（$$L_{prompt} \approx 1\text{K–}10\text{K}$$），自回归生成 SID，再映射回商品。
+生成式推荐（OneRec、OneReason 等）把每个商品编码为一段很短的离散语义 ID（SID），例如 $$\mathbf{s}_i=(s_i^1,\dots,s_i^O)$$（输出长度 $$O=3\text{–}7$$，Decode 步数 $$T=O-1$$）。模型读入很长的用户历史行为 Prompt（$$L_{prompt} \approx 1\text{K–}10\text{K}$$），自回归生成 SID，再映射回商品。
 
 和对话 LLM 不同，推荐系统一次要召回**几百个候选商品**，因此必须跑 **大 Beam Search**（$$W = 128\text{–}512$$）：每步把活跃 beam 在码本上展开，做全局 top-$$k$$ 截断。
 
@@ -56,9 +56,9 @@ flowchart LR
 ```
 
 记住这个负载的**三个极端不对称**：
-1. **长共享前缀**：$$L_{prompt} \gg T$$（1K–5K vs 3–7），所有 beam 的绝大部分历史完全相同；
-2. **超大宽度**：$$W \gg T$$（128–512 vs 3–7），beam 宽度成为比序列长度更可怕的扩展维度；
-3. **每步动态重组**：全局 top-$$k$$ 导致每步都会发生**重排（reorder）、扇出（fan-out，一父多子）、剪枝（prune）**。
+1. **长共享前缀**：$$L_{prompt} \gg O$$（1K–5K vs 3–7），所有 beam 的绝大部分历史完全相同；
+2. **超大宽度**：$$W \gg T$$（128–512 vs 2–6），beam 宽度成为比序列长度更可怕的扩展维度；
+3. **每步动态重组**：全局 top-$$k$$ 导致每步都可能发生**重排（reorder）、扇出（fan-out，一父多子）、剪枝（prune）**。
 
 ---
 
@@ -257,7 +257,7 @@ o_t &= (\alpha_t S_{t-1}+\delta_t k_t^\top)q_t \\
 \end{aligned}
 $$
 
-这里的“投影”就是用旧状态矩阵乘一个向量。用 $$u_k$$ 算出纠偏量 $$\delta_t$$，再把 $$u_q$$ 乘以衰减系数，加上这次写入对查询的贡献，就得到了输出。**这两个向量只够算当前一步。** [第 6.2 节](#62-压缩投影回放projection-replay-把矩阵重放压缩成-2-个向量)用第 3 个 token 演示 OneLA 如何从共享状态和更新记录算出本步的投影。
+这里的“投影”就是用旧状态矩阵乘一个向量。用 $$u_k$$ 算出纠偏量 $$\delta_t$$，再把 $$u_q$$ 乘以衰减系数，加上这次写入对查询的贡献，就得到了输出。**这两个向量只够算当前一步。** [第 6.3 节](#projection-replay)用第 3 个 token 演示 OneLA 如何从共享状态和更新记录算出本步的投影。
 
 ### 2.2 Qwen3.5-0.8B 宏观结构与 GDN 层完整数据流
 
@@ -369,7 +369,7 @@ GDN 的 Q、K 不用 RoPE。处理相邻的“A → B”时，短卷积能让 B 
 | 单层单 Beam 的完整 GDN 状态矩阵（FP32） | 1 MiB | 2 MiB |
 | 单层单 Beam 每步的 GTR（估算） | 8,224 B | 12,352 B |
 
-**为什么单层状态翻倍，每条记录只增约 50%？** 35B-A3B 的 GDN 采用 [Grouped Value Attention（GVA）](https://github.com/huggingface/transformers/blob/main/src/transformers/models/qwen3_5_moe/modeling_qwen3_5_moe.py#L459-L465)，每两个 V 头共用一组 Q、K。每个 V 头都有独立的 $$S$$，所以状态矩阵从 16 张增至 32 张。[OneLA 的更新记录（GTR）](#61-压缩精准落盘-s_ctx--把-1-mib-状态改写成-8-kib-的-gtr压缩-1275)按 V 头保存 $$\alpha,\delta$$，按 K 头保存 $$k$$。三个字段都用 BF16 时，每条记录只需存 16 份 $$k$$，比按 V 头复制省 4 KiB。
+**为什么单层状态翻倍，每条记录只增约 50%？** 35B-A3B 的 GDN 采用 [Grouped Value Attention（GVA）](https://github.com/huggingface/transformers/blob/main/src/transformers/models/qwen3_5_moe/modeling_qwen3_5_moe.py#L459-L465)，每两个 V 头共用一组 Q、K。每个 V 头都有独立的 $$S$$，所以状态矩阵从 16 张增至 32 张。[OneLA 的更新记录（GTR）](#onela-gtr)按 V 头保存 $$\alpha,\delta$$，按 K 头保存 $$k$$。三个字段都用 BF16 时，每条记录只需存 16 份 $$k$$，比按 V 头复制省 4 KiB。
 
 $$
 2\big[\underbrace{32(1+128)}_{\text{每个 V 头的 }\alpha,\delta}
@@ -377,7 +377,7 @@ $$
 =12{,}352\ \text{B}
 $$
 
-**[投影回放](#62-压缩投影回放projection-replay-把矩阵重放压缩成-2-个向量)时还能复用什么？** 对同一 Beam 的同一条历史记录，同组两个 V 头可以复用 $$k_j^\top q_t$$ 和 $$k_j^\top k_t$$ 两个点积结果。由于状态不同，两个头仍需各自更新投影向量 $$u_q,u_k$$。
+**[投影回放](#projection-replay)时还能复用什么？** 对同一 Beam 的同一条历史记录，同组两个 V 头可以复用 $$k_j^\top q_t$$ 和 $$k_j^\top k_t$$ 两个点积结果。由于状态不同，两个头仍需各自更新投影向量 $$u_q,u_k$$。
 
 容量估算忽略对齐和索引开销，点积复用取决于内核实现。[OneLA 论文的整模评测](https://arxiv.org/html/2609.12399v1#S4.SS1)仅覆盖 0.8B。
 
@@ -611,396 +611,292 @@ $$
 
 ### 3.2 Hybrid KV Cache Manager 与 Beam Search 的冲突
 
-vLLM V1 为了同时管理 FullAttn 和 GDN 两种异构层，引入了 `HybridKVCacheManager`：
-1. **FullAttn 组（`FullAttentionSpec`）**：分页 KV Block，支持按 token 哈希做 Automatic Prefix Caching（APC）。
-2. **GDN 组（`MambaSpec`）**：按 request 分配固定槽位存储 `(conv_state, ssm_state)`；为了和 FullAttn 共用统一页大小，往往需要放大 Attention 的 `block_size`。开启前缀缓存时使用 `--mamba-cache-mode align`，**只在完整 block 边界落状态 checkpoint**。
-3. **入口层 `LLM.beam_search`**：vLLM 的 Beam Search 并非下沉在 C++/Scheduler 内部，而是在外层 Python 循环驱动——**每一步给每个候选 beam 组装一个 `max_tokens=1` 的独立 request 提交给引擎**，拿到 `2W` 个 logprobs 后在 Python 侧打分、做 top-$$k$$。
+同一个 Prompt 能复用到哪里，取决于两组缓存。Full Attention 需要前缀的 KV 块，GDN 需要对应位置的卷积状态和递推矩阵。vLLM 的 [Hybrid KV Cache Manager](https://docs.vllm.ai/en/latest/design/hybrid_kv_cache_manager/) 要找到两组都能恢复的前缀。
 
-> **架构冲突**：**Infra 视角的根本冲突**：
-> 引擎内核看到的不是“1 个请求带着 512 个共享前缀的 Beam”，而是 **“512 个互不相干的独立 Request”**。这直接导致了下面 FullState 和 ReplaySSM 的低效。
+[vLLM 的离线 Beam Search](https://github.com/vllm-project/vllm/blob/f2f9edcac30d128bc090a3c032e4ba125716a641/vllm/entrypoints/generate/beam_search/offline.py#L291-L303) 每轮把活跃 Beam 分别提交给引擎，生成一步，再统一选出下一轮。**即使能命中 Prompt 缓存，孩子如何继承父 Beam 刚刚算出的状态，仍是另一个问题。**
 
 ---
 
-## 4. 方案一：vLLM-FullState —— 要做啥、病灶在哪、四笔账算清楚
+<a id="4-方案一vllm-fullstate--要做啥病灶在哪四笔账算清楚"></a>
 
-**FullState 是最直觉、最“朴素”的做法**：既然 GDN 层要求每条序列自己维护一张状态矩阵 $$S$$，那在大 Beam Search 里，就老老实实**给每一条活着的 Beam 都分配一个独立的 1 MiB 完整状态槽位**。
+<a id="fullstate"></a>
 
-先看全景拆解图，下面按 **“要做啥 → 有哪三大问题 → 四笔账逐项算清楚”** 彻底掰开：
+## 4. FullState 每条 Beam 保存一份最新状态
 
-[![vLLM-FullState 全流程拆解与三大病灶](/assets/images/gdn-vllm-onela/fig_fullstate_teardown.svg)](/assets/images/gdn-vllm-onela/fig_fullstate_teardown.svg)
+<a id="41-fullstate-到底要干啥全流程走一遍"></a>
 
-*Roofline 图只用于比较算术强度。图中“算力闲置超过 98%”无法从 0.88 FLOP/B 推出，实际占比需要性能计数器验证。*
+### 4.1 共享了 Prompt，为什么还要这么多矩阵？
 
----
+以宽度为 3 的 Beam Search 为例。为演示第三次 Decode，假设选出第三个 SID 后还要继续生成。Prefill 只做一次，根据同一份 logits 选出 A、B、C。此时只有一份 $$S_{\mathrm{ctx}}$$。第一次 Decode 把这三个 token 送进模型，按[第 3.1 节的伪代码](#-decode-时fused_recurrent_gated_delta_rule-怎样更新状态)分别计算
 
-### 4.1 FullState 到底要干啥？（全流程走一遍）
+$$
+\begin{aligned}
+\delta_i &= \beta_i(v_i-\alpha_i S_{\mathrm{ctx}}k_i),\\
+S_i &= \alpha_i S_{\mathrm{ctx}}+\delta_i k_i^\top,
+\qquad i\in\{A,B,C\}.
+\end{aligned}
+$$
 
-以论文的评测配置 **$$R=4$$ 个用户请求、每个请求 $$W=512$$ 条 Beam（全 Batch 共 $$2048$$ 条活跃 Beam）、生成 $$O=3$$ 个商品编号（即 Prefill 产出第 1 个编号 + $$T=2$$ 步 Decode）** 为例，单层 GDN 要按顺序干完这 4 件事：
+三个 token 的衰减和写入方向通常不同，得到的 $$S_A,S_B,S_C$$ 也不同。**FullState 只保留每条活跃 Beam 的最新矩阵**，下次直接接着算，无须回放历史，单条序列的状态大小与长度无关。
 
-1. **阶段 0（Prefill 收尾 → 首次扇出膨胀 512×）**：
-   - Prefill 读完 5,000 token 用户历史，每个请求算出 1 份共享状态 $$S_{ctx}$$（1 MiB/请求，4 个请求共 4 MiB），同时挑出第 1 个编号的 512 个候选。
-   - 为了进入 Decode，FullState 把每份 $$S_{ctx}$$ **复制展开到 512 个独立槽位**，显存瞬间从 4 MiB 膨胀到 **2 GiB**（每层）。
-2. **阶段 1（Decode Step 1：2048 条 Beam 各自读、算、写）**：
-   - 每条 Beam 通过 `ssm_state_indices` 找到自己的 1 MiB 槽位；
-   - 从 HBM **读出 1 MiB 旧矩阵** → 片上做 1-token GEMV 算出输出 $$o_t$$ 并更新整张矩阵 → 把 **1 MiB 新矩阵原地写回 HBM**。
-3. **阶段 2（全局 Top-K 选择 → 物理整矩阵大搬家！）**：
-   - 全局打分选出下一轮存活的 512 条 Beam。由于推荐场景常出现**“一父多子（扇出）”和“乱序重排”**（例如上图：父 Beam 0 生出 3 个孩子、父 Beam 1 被淘汰、父 Beam 2 挪了位置）：
-   - 因为状态矩阵已经被原地覆写，没法像 KV Cache 那样“多子共享父指针”，系统**必须调用显存拷贝（memcpy）把父 Beam 0 的 1 MiB 矩阵物理复印 3 份**到子槽位里！
-4. **阶段 3（Decode Step 2：把阶段 1 再重复一遍）**：
-   - 2048 条新 Beam 再次各自从 HBM 读 1 MiB → GEMV 递推 → 写回 1 MiB。
+<a id="42-fullstate-有哪三大问题病灶分别出在哪里"></a>
 
-*(如果生成 $$O=7$$ 个编号，上面“Decode 读写 + 物理大搬家”的死循环就要重复 **6 轮**！)*
+### 4.2 分叉时能共用父状态吗？
 
----
-
-### 4.2 FullState 有哪三大问题？病灶分别出在哪里？
-
-| 病灶 | 表现现象 | 真正根因（病灶位置） |
-|---|---|---|
-| **病灶①：显存容量冗余爆炸** | 0.8B 的小模型权重只有 **1.6 GiB**，但 18 层 GDN 状态竟吃掉 **36 GiB**（权重大小的 **22.5 倍**！） | **逻辑冗余**：2048 份 1 MiB 状态里，99.9% 的信息都是同一段 5,000 token 的 Prompt，只差最后 1~2 个生成的编号；但原地覆写逼迫每条 Beam 各自存一份完整拷贝 |
-| **病灶②：状态读写受带宽限制** | 2,048 条 Beam 单层每步读写 **4 GiB** 状态 | 每条 Beam 都要读取并写回一份状态，递推算术强度约 **0.88 FLOP/B** |
-| **病灶③：动态 Beam 树触发整矩阵大搬家** | 总流量里整整 **1/3 花在零计算的纯内存拷贝** | **逻辑与物理强绑定**：FullAttn 的 KV Cache 只追加，分叉只需改 Block Table 引用计数（零拷贝）；GDN 状态每步整块覆写，父子槽位强绑定，扇出/重排只能整块 `memcpy` |
-
----
+假设 Top-3 留下了 `AX`、`AY`、`CT`。X 和 Y 都要从 $$S_A$$ 出发。若 X 先原地写成 $$S_{AX}$$，Y 再读这个槽，算出的就是 AXY。**可以共同读取父状态，两个孩子的更新要分开写。** 若要原地更新，可以先把 $$S_A$$ 复制到 B 腾出的槽位，也可以让孩子读同一个父槽、写不同的输出槽。单纯重排只需改映射。
 
 <a id="43-四笔账逐项算清楚全部与论文实测严丝合缝"></a>
 
 ### 4.3 FullState 的显存、流量、算术强度与耗时
 
-#### 第 1 笔账：显存账（$$R=4,\ W=512$$，Qwen3.5-0.8B 几何）
-- **单层单 Beam**：$$H_V \times d_k \times d_v \times 4\text{ B (FP32)} = 16 \times 128 \times 128 \times 4\text{ B} = \mathbf{1\text{ MiB}}$$
-- **单层 2048 Beams**：$$2048 \times 1\text{ MiB} = \mathbf{2048\text{ MiB} = 2\text{ GiB}}$$（论文 Fig.8(b) 实测：$$36.3\text{ MiB} \times 56.5 \approx \mathbf{2051\text{ MiB}}$$ ✅）
-- **18 层 GDN 全模型合计**：$$18 \times 2\text{ GiB} = \mathbf{36\text{ GiB}}$$！
-  - 横向对比震撼数字：Qwen3.5-0.8B 全部参数权重（BF16）才 **1.6 GiB**，6 层 FullAttn 共享 KV（5K Prompt + 后缀）才 **0.4 GiB** —— **18 层 GDN 状态一家独占了 36 GiB！**
+以 Qwen3.5-0.8B 为例，单层一条 Beam 的 FP32 递推状态占 $$M=16\times128^2\times4\ \mathrm{B}=1\ \mathrm{MiB}$$。取 $$R=4$$ 个请求、每个请求 $$W=512$$ 条 Beam，仅递推矩阵就占 $$RWM=2\ \mathrm{GiB}$$，18 层共 36 GiB。
 
-#### 第 2 笔账：HBM 流量账（以论文 $$O=3$$，$$T=2$$ 步 Decode + 1 次步间重排拷贝为例）
-
-| 阶段 | 操作明细（单层，2048 Beams） | 读取流量 | 写入流量 | 小计 |
-|---|---|---|---|---|
-| **Decode Step 1** | 2048 条 Beam 各读 1 MiB + 各写 1 MiB | 2048 MiB | 2048 MiB | **4096 MiB (4 GiB)** |
-| **Step 1→2 重排拷贝** | Beam 扇出/重排整矩阵 `memcpy`（零计算！） | 2048 MiB | 2048 MiB | **4096 MiB (4 GiB)** |
-| **Decode Step 2** | 2048 条 Beam 再各读 1 MiB + 各写 1 MiB | 2048 MiB | 2048 MiB | **4096 MiB (4 GiB)** |
-| **单层合计（推算）** | | 6144 MiB | 6144 MiB | **12,288 MiB (12 GiB)** |
-| **论文 Fig.8(c) 实测** | OneLA 161 MiB × 76.9 倍 | — | 逻辑写 ≈ 4102 MiB ✅ | **≈ 12,381 MiB (12.1 GiB) ✅** |
-
-- **乘上 18 层 GDN 看看全模型搬了多少数据**：$$18 \times 12\text{ GiB} = \mathbf{216\text{ GiB}}$$！
-  *(仅仅为了给 4 个用户请求生成 3 个商品编号，光 GDN 状态就搬运了 216 GiB 显存！如果生成 $$O=7$$ 个编号，6 步 Decode + 5 次搬家，单层流量飙升到 **44 GiB**，18 层合计狂搬近 **800 GiB**！)*
-
-#### 第 3 笔账：计算量（FLOPs）与算术强度账（Roofline 定位）
-
-按[第 3.1 节的推导](#-一张表看懂为什么-prefill-飞快decode-却被-hbm-带宽锁死)，每条 Beam 单层单步约做 $$7\times16\times128^2\approx1.84$$ MFLOPs，读写 2 MiB 状态。**0.875 FLOP/B 只算递推**。上表两步 Decode 之间的完整重排，每个元素又多读写 8 B，浮点计算量不变。整段的算术强度降为
+每步读写 $$2RWM=4\ \mathrm{GiB}$$。生成 3 个 SID 时，Prefill 已选出第一个，只需两步 Decode。**若中间把所有状态复制到新槽位重排**，单层逻辑流量和算术强度为
 
 $$
-\mathrm{AI}_{\text{含重排}}
-=\frac{2\times7}{2\times8+8}
-\approx0.58\ \text{FLOP/B}
+\begin{aligned}
+\text{流量} &= \underbrace{2\times4}_{\text{两步递推}}+
+\underbrace{4}_{\text{一次重排}}=12\ \mathrm{GiB},\\
+\mathrm{AI} &= \frac{2\times7}{2\times8+8}
+\approx 0.58\ \mathrm{FLOP/B}.
+\end{aligned}
 $$
 
 <a id="第-4-笔账耗时账为什么单层就要-300-ms"></a>
 
-#### 第 4 笔账 · 单步耗时下界与多步实测
-
-2,048 条 Beam 的**单层单步**共做约 3.76 GFLOPs。按 H100 SXM 峰值估算，若 4 GiB 状态读写全部经过 HBM，读写至少需要 $$4\times 2^{30}/(3.35\times10^{12})\approx1.28$$ ms，计算下界为 $$3.76/67\approx0.056$$ ms。两者可重叠，取较大值作为理论下界。
-
-论文报告的 **3.00 ms（$$O=3$$）和 10.9 ms（$$O=7$$）** 覆盖单层多步状态处理。实际 HBM 流量受缓存命中率影响，无法仅凭算术强度推断 GPU 等待显存的时间占比。
-
-FullState 每步要写回整张状态矩阵，还要为各条 Beam 反复读取相同的前缀信息。下一节看 ReplaySSM 如何减少写回和拷贝，第 6 节再看 OneLA 如何复用前缀。
+[只算递推](#-一张表看懂为什么-prefill-飞快decode-却被-hbm-带宽锁死)为 0.875 FLOP/B。按 [H100 SXM 峰值](https://www.nvidia.com/en-us/data-center/h100/)，单步 3.76 GFLOPs 的计算下界约 0.056 ms，若 4 GiB 都经过 HBM，传输下界约 1.28 ms。实际流量取决于缓存命中和重排方案。能否少写几次整张矩阵？
 
 ---
 
-## 5. 方案二：vLLM-ReplaySSM —— 做了啥优化、省了什么、四笔账拆穿剩余瓶颈
+<a id="5-方案二vllm-replayssm--做了啥优化省了什么四笔账拆穿剩余瓶颈"></a>
 
-第 4 节看到 FullState 一半以上的流量都浪费在“每步写回 1 MiB 矩阵 + Beam 重排整块拷贝”上。**ReplaySSM 的核心思路很直接：拿“轻量重算（Replay）”换“整状态持久化写回和拷贝”！**
+<a id="replayssm"></a>
 
-先看全景拆解图（与第 4 节同构排版，方便你直接对照），再把原理、收益和剩余的账一笔笔算清：
+## 5. ReplaySSM 把完整状态的写回推迟到窗口末尾
 
-[![vLLM-ReplaySSM 全流程拆解与剩余瓶颈](/assets/images/gdn-vllm-onela/fig_replayssm_teardown.svg)](/assets/images/gdn-vllm-onela/fig_replayssm_teardown.svg)
+<a id="51-replayssm-到底在干啥两层原理--执行全流程"></a>
 
-*vLLM-ReplaySSM 全流程拆解与剩余瓶颈（点击可查看原尺寸 SVG）*
+### 5.1 不写回最新矩阵，下一步怎么继续？
 
----
-
-### 5.1 ReplaySSM 到底在干啥？（两层原理 + 执行全流程）
-
-> **补充说明**：在 vLLM 生态与论文语境中，理解 **ReplaySSM** 要分清两层含义：
-> 1. **通用 ReplaySSM 思想（Dao AI Lab × NVIDIA，已合入 vLLM 等主流引擎）**：针对常规单序列解码与投机解码。不再每走 1 步就把 1 MiB 状态写回 HBM，而是维护 **“1 个周期性 Checkpoint $$h_0$$ + 1 个小环形缓冲区（Ring Buffer）缓存最近几步输入”**。每步解码从 $$h_0$$ 出发在片上重放 Ring Buffer 算出当前输出，只把新输入追加进 Buffer，满 $$L$$ 步才 flush 更新一次 $$h_0$$——把高频写回砍掉大半，还能支持投机解码 $$O(1)$$ 指针回滚。
-> 2. **vLLM 前缀缓存（`align` 模式）+ 原生 Beam Search 路径（论文 Section 2.3 & Fig. 2 评测的实际路径）**：把上述“不持久化整状态、从存档点重放”的机制套进大 Beam GR 解码里，具体走这 4 步：
-
-1. **阶段 0（Prefill + 块边界存档，`--mamba-cache-mode align`）**：
-   - vLLM 把长 Prompt 切成一个个固定大小的 Block（混合模型为了和 Mamba 页大小对齐，Block 往往被放大到数百 token）。
-   - Prefill 时，**只在最后一个完整 Block 的边界**落盘 1 份状态存档 `Checkpoint S`（1 MiB/请求，存入 Prefix Cache）。
-   - **埋下第 1 个坑**：Prompt 末尾凑不满一个完整 Block 的剩余部分（叫 **Prompt 尾巴 $$\rho$$**，平均约 `block_size / 2`）**没有存档**！
-2. **阶段 1（Decode Step 1：2048 条 Beam 作为独立 Request 各自重放）**：
-   - 每条 Beam 进引擎命中 Prefix Cache，各自从 HBM **读出 1 份 Checkpoint $$S$$（1 MiB）**；
-   - 在工作态矩阵上，逐 token 重算 **`Prompt 尾巴 ρ` + `第 1 个 SID`**，产出当前 token 概率；
-   - **关键优化**：算完**不再把新状态持久化写回 HBM**！
-3. **阶段 2（全局 Top-K 选择：✅ 彻底省掉 4 GiB 物理大搬家！）**：
-   - 因为没有持久化的 per-beam 状态槽位，Python 侧选出 Top-K 后只需要把新选中的 token 序列拼出来，**零 1 MiB 矩阵 `memcpy` 拷贝**！
-   - **埋下第 2 个坑**：因为 vLLM 原生 Beam Search 下一步会把拼好的新序列当作**全新独立 Request** 提交给引擎，**上一步辛辛苦苦重放出来的状态全部丢弃！**
-4. **阶段 3（Decode Step 2：推倒从头重放！）**：
-   - 2048 条 Beam **再次各自从 HBM 读 1 遍同一个 Checkpoint $$S$$（又搬 2 GiB！）**；
-   - 再次把 **`Prompt 尾巴 ρ`** 重算一遍，再重算 **`SID 1`**，最后才算 **`SID 2`**！越往后每步要重放的序列（$$\rho + t$$）越长！
-
----
-
-### 5.2 对比 FullState：ReplaySSM 确实带来了什么提升？
-
-在论文 Fig. 8（$$R=4,\ W=512$$，单层 GDN）中，靠着砍掉“高频整矩阵写回”和“Beam 重排大搬家”，ReplaySSM 相比 FullState 拿到了一笔实打实的收益：
-
-| 指标（单层 GDN，R=4, W=512） | FullState | ReplaySSM | 相对 FullState 变化 |
-|---|---|---|---|
-| **O=3 DRAM 流量** | ≈ 12.1 GiB | **≈ 6.3 GiB** | **几乎腰斩（省 ~48%）** |
-| **O=3 延迟** | 3.00 ms | **1.20 ms** | **快 2.5×** |
-| **O=7 延迟** | 10.9 ms | **4.06 ms** | **快 2.7×** |
-| **算术强度（AI）** | ≈ 0.88 FLOP/B | **≈ 1.94 FLOP/B** | **翻倍（2.2×）** |
-
-*(为什么算术强度翻倍了？一方面砍掉写回和拷贝让总搬运 Bytes 减半，另一方面每读一次 Checkpoint 重放了 $$\rho+t$$ 个 token，分摊的计算量变多了。)*
-
----
-
-### 5.3 四笔账拆穿：为什么 ReplaySSM 依然比 OneLA 慢 15 倍？
-
-虽然比 FullState 快了 2.5 倍，但对比 OneLA（O=3 仅 **0.0755 ms、161 MiB 流量**），ReplaySSM 的 **1.20 ms 和 6.3 GiB 流量**依然慢了 **13～16 倍**！把账算细，问题立刻原形毕露：
-
-#### 第 1 笔账：流量账（单层 O=3 论文实测 $$161\text{ MiB} \times 39.9 \approx \mathbf{6,424\text{ MiB} \approx 6.3\text{ GiB}}$$）
-这 6.3 GiB 从哪来的？拆开看简直触目惊心：
-- **Step 1 重复读 Checkpoint $$S$$**：2048 条 Beam 各自作为独立 Request 读 1 MiB = **2,048 MiB（2.0 GiB）**；
-- **Step 2 再次重复读 Checkpoint $$S$$**：2048 条 Beam 再次各自读 1 MiB = **2,048 MiB（2.0 GiB）**；
-- **工作态缓冲 / 重放读写开销**：约 **2.3 GiB**。
-- **最荒诞的浪费**：4 个用户请求的存档 `Checkpoint S` 总共只有 **4 MiB**，仅仅 2 步解码下来，就被从 HBM **硬生生重复读了 1,024 遍（搬出 4,096 MiB）**，单这一项就占了总流量的 **64%**！乘上 18 层 GDN，全模型仍然要狂搬约 **113 GiB**！
-
-#### 第 2 笔账：显存容量账（为什么 Fig.8(b) 里没省下显存？）
-按理说 ReplaySSM 不持久化 per-beam 状态，显存应该很小才对，为什么论文 Fig.8(b) 里它的容量柱子依然和 FullState 差不多高（~2 GiB/层）？
-- 因为在执行每一步时，2048 条 Beam 作为 2048 个并行的独立 Request 同时进引擎跑重放，引擎依然必须给每个活跃 Request **分配一个临时工作态槽位（1 MiB/beam）** 用来承载重放过程中的 $$d_v \times d_k$$ 矩阵！所以**峰值常驻/工作显存依然是 $$\Theta(W \cdot d_v d_k)$$**！
-
-#### 第 3 笔账：计算账（白白重算的 Token 数量）
-对比每步每条 Beam 真正需要跑多少个 token 的矩阵级递推：
+[ReplaySSM 的 GDN 标准解码算法](https://arxiv.org/html/2610.13778v1#A2.SS2)保存一份检查点 $$S_0$$，再缓存最近几步的记录 $$r_j=(\alpha_j,\delta_j,k_j)$$。沿着 `A → X` 展开两步就能看出，三元组足以恢复状态。
 
 $$
-\underbrace{W \times 1}_{\text{FullState：每 Beam 只算 1 个新 token}} \quad \text{vs} \quad \underbrace{W \times (\rho + t)}_{\text{ReplaySSM：每 Beam 都要从头重算尾巴 } \rho \text{ + 已生成 } t \text{ 个 token！}}
+\begin{aligned}
+S_A &= \alpha_A S_0+\delta_A k_A^\top,\\
+S_{AX} &= \alpha_X S_A+\delta_X k_X^\top\\
+&= \alpha_X\alpha_A S_0
+ +\alpha_X\delta_A k_A^\top+\delta_X k_X^\top.
+\end{aligned}
 $$
 
-假设块大小是 256、尾巴 $$\rho = 100$$，ReplaySSM 相当于**每步把计算量放大了 100 倍**，而且是每步每条 Beam 都在重算完全相同的 100 个 Prompt 尾巴 token！*(更糟的是，在完整模型里，如果全注意力层的前缀缓存也按完整 Block 命中，这 $$\rho$$ 个尾巴 token 甚至会在 FFN 和 FullAttn 里也跟着重复算一遍！)*
+**为什么存纠偏量？** 算 A 时已经用当时的状态查过旧值，保存 $$\delta_A$$ 就能直接复用这次纠偏。恢复矩阵时只做衰减和外积累加，历史 token 的 QKV、FFN 和纠偏量都不用重算。下面用单头伪代码演示，`a` 表示当前的衰减系数。
 
-#### 第 4 笔账：算术强度与 Roofline 账
-- ReplaySSM 的算术强度虽然从 0.88 提到了 **1.94 FLOP/B**，但在现代 GPU（拐点几十～几百 FLOP/B）的 Roofline 图上，**1.94 FLOP/B 依然深陷 HBM 带宽泥潭**，离算力天花板还差一个多数量级（OneLA 做到了 **40.0 FLOP/B**，比它高 **20.6 倍**！）。
+```python
+import numpy as np
+
+def replay_step(S0, buf, k, q, v, a, beta, L):
+    S = S0                              # 在片上恢复旧状态
+    for g, d, key in buf:
+        S = g * S + np.outer(d, key)
+    delta = beta * (v - a * (S @ k))
+    S = a * S + np.outer(delta, k)
+    if len(buf) + 1 == L:
+        return S @ q, S, []             # 满窗才写回完整状态
+    buf.append((a, delta, k))
+    return S @ q, S0, buf
+```
+
+<a id="52-对比-fullstatereplayssm-确实带来了什么提升"></a>
+
+### 5.2 节省多少读写？
+
+窗口长度为 $$L$$ 时，完整状态仍读 $$L$$ 次，写回从 $$L$$ 次降为 1 次。先忽略小记录的读写，流量比为
+
+$$
+\frac{(L+1)M}{2LM}=\frac12+\frac{1}{2L}.
+$$
+
+例如 $$L=4$$，前三步只追加记录，第四步合并写回，第五步从新检查点开始。完整矩阵流量从 8 MiB 降到 5 MiB。窗口越长，平均每步要回放的旧记录也越多，达到 $$(L-1)/2$$ 条。[论文附录 C.3](https://arxiv.org/html/2610.13778v1#A3.SS3) 还计入了记录本身的读写。
+
+<a id="53-四笔账拆穿为什么-replayssm-依然比-onela-慢-15-倍"></a>
+
+### 5.3 为什么大 Beam 下还会重复计算？
+
+要区分**回放层内记录**和**重新处理未命中的 token**。[OneLA 论文图 2](https://arxiv.org/html/2609.12399v1#S2.SS3) 中的 vLLM-ReplaySSM 路径每轮创建独立请求，孩子没有直接继承父请求的回放历史。
+
+例如 Prompt 有 5,000 个 token，若连续两轮都只能恢复到第 4,608 个，第一轮处理 A 要补算 392 个尾部 token 再算 A，第二轮处理 AX 又要算这 392 个 token、A 和 X。这个额外开销取决于缓存命中位置。即使尾部为零，各条 Beam 独立读取同一检查点也会浪费带宽。
 
 ---
 
-### 5.4 小结：ReplaySSM 留下的四大病灶（恰好一一指向 OneLA！）
+<a id="54-小结replayssm-留下的四大病灶恰好一一指向-onela"></a>
 
-| ReplaySSM 的剩余病灶 | 根本原因 | OneLA 的精准手术刀（下一节展开） |
+<a id="6-方案三从-replayssm-一步步压缩到-onela逐式推导--全景拆解"></a>
+
+<a id="onela"></a>
+
+## 6. OneLA 如何让整棵 Beam 树共享历史？
+
+ReplaySSM 已经能推迟整矩阵写回，它的[投机验证](https://arxiv.org/html/2610.13778v1#A2.SS3)也用到了投影。**OneLA 把整棵 Beam 树放在一起计算。分叉时只传递祖先索引，回放时只更新两个向量，多条 Beam 在片上共用同一块 Prompt 状态。**
+
+<a id="61-压缩精准落盘-s_ctx--把-1-mib-状态改写成-8-kib-的-gtr压缩-1275"></a>
+
+<a id="onela-gtr"></a>
+
+### 6.1 保存一份共享状态，按步追加 GTR
+
+在 Prompt 的最后一个 token 处保留只读的 $$S_{\mathrm{ctx}}$$，所有分支从这里开始，避免重复处理 Prompt 尾部。OneLA 把上节的三元组称为 **GTR（GDN Transition Record）**。每处理一个后缀 token，就在当前步的槽位追加一条 GTR，之后不再移动它。
+
+以 0.8B 为例，若三个字段均用 BF16，一条记录占 $$16(1+128+128)\times2=8{,}224\ \mathrm{B}$$，约为 FullState 每次写回 1 MiB 的 1/127。不同头数的估算见[第 2.2 节](#从-qwen35-08b-到-35b-a3bgva-如何影响-onela)。
+
+<a id="63-压缩动态祖先索引ancestry-index-gdn-版的-pagedattention-block-table"></a>
+
+<a id="beam-ancestry"></a>
+
+### 6.2 Beam 剪枝、分叉和重排时，祖先索引怎么更新？
+
+仍用宽度 3 的例子。**先处理 A、B、C，写入各自的 GTR，再由 LM Head 给下一轮候选打分。** 假设三条路径的概率为 0.50、0.30、0.20。候选得分要算上父路径。例如 $$P(AX)=P(A)P(X\mid A)$$。下表列出排名前四的候选。
+
+| 候选 | 累计概率 | 全局 Top-3 |
 |---|---|---|
-| **① 尾巴 $$\rho$$ 反复重算** | `align` 模式只认块边界，不区分“长共享 Prompt”和“短后缀” | 精准在 Prompt 末尾落 **1 份 $$S_{ctx}$$**，彻底消灭 $$\rho$$ |
-| **② 跨步丢弃重放历史** | 原生 Beam Search 每步建新 Request，不保留历史 | 每步改动压成 **8 KiB 只追加 GTR** + **祖先索引**跨步复用 |
-| **③ 同一份 $$S$$ 被重复读 512 遍** | 引擎看不到同组 Beam 共享前缀，无跨 Beam 复用 | **融合 Shared-Context Kernel**：片上加载 1 次 $$S_{ctx}$$，跨 Beam 复用变 GEMM |
-| **④ 仍是矩阵级重放（占 2 GiB 工作态）** | 重放过程仍逐 token 重建完整的 $$d_v \times d_k$$ 矩阵 | **投影回放**：只算 $$S q_t, S k_t$$ 两个向量，绝不物化 per-beam 矩阵！ |
+| AX | 0.50 × 0.50 = 0.25 | 保留 |
+| AY | 0.50 × 0.30 = 0.15 | 保留 |
+| CT | 0.20 × 0.60 = 0.12 | 保留 |
+| BD | 0.30 × 0.20 = 0.06 | 剪掉 |
 
----
+第一轮父槽位为 `[0, 0, 2]`，祖先表从三行空列表变成 `[[0], [0], [2]]`。**分叉**时 X、Y 都引用槽 0 的 A。**剪枝**后 B 的记录仍在槽 1，但没有孩子再读它。D 没有进入下一次前向，也就不会有 D 的记录。**重排**时 AY 占据下一轮的逻辑位置 1，旧记录不动。
 
-## 6. 方案三：从 ReplaySSM 一步步压缩到 OneLA（逐式推导 + 全景拆解）
-
-第 5 节结尾我们把 ReplaySSM 留下的四大病灶钉在了墙上。OneLA 的全部精妙之处，就在于它用 **四步环环相扣的压缩**，把这四个病灶逐个连根拔起：
+再处理 X、Y、T，假设下一轮按分数选出 `AYM`、`AXN`、`AYP`。原来排第 2 的 AY 分出两个孩子，占据第 1 和第 3 名，CT 被剪掉，父槽位变为 `[1, 0, 1]`。
 
 ```mermaid
 flowchart LR
-    B1["病灶① 尾巴 ρ 反复重算 + 1 MiB 写回太大"] --> S1["压缩①：精准 S_ctx + 127.5× 压缩为 GTR"]
-    B2["病灶④ 仍在重建 d_v×d_k 矩阵 (O(dv·dk))"] --> S2["压缩②：投影回放 (矩阵降维成 2 个向量)"]
-    B3["病灶② 每步丢历史 / 重排要搬家"] --> S3["压缩③：动态祖先索引 (GDN 版 Block Table)"]
-    B4["病灶③ 同一份 S 被重复读 512 遍 (GEMV)"] --> S4["压缩④：融合 Kernel (S_ctx 跨 Beam 变 GEMM)"]
-    style S1 fill:#cdeedd,stroke:#1d7a4f
-    style S2 fill:#cdeedd,stroke:#1d7a4f
-    style S3 fill:#cdeedd,stroke:#1d7a4f
-    style S4 fill:#cdeedd,stroke:#1d7a4f
+    S["共享 Prompt"] --> A
+    S --> B
+    S --> C
+    A --> AX
+    A --> AY
+    B -.-> BD["BD 剪掉"]
+    C --> CT["CT 下一轮剪掉"]
+    AY --> M["AYM · 第 1 名"]
+    AX --> N["AXN · 第 2 名"]
+    AY --> P["AYP · 第 3 名"]
+    style BD stroke-dasharray:4 3
+    style CT stroke-dasharray:4 3
 ```
 
----
+物理记录池按步追加，表中每个字母代表一条 GTR。下面的行号和槽号都从 0 开始。
 
-### 6.1 压缩①：精准落盘 $$S_{ctx}$$ + 把 1 MiB 状态改写成 8 KiB 的 GTR（压缩 127.5×）
+| `pool[j]` | 槽 0 | 槽 1 | 槽 2 |
+|---|---|---|---|
+| 第 1 步，`j=0` | A | B | C |
+| 第 2 步，`j=1` | X | Y | T |
 
-#### 第 1 步：彻底消灭 Prompt 尾巴 $$\rho$$
-OneLA 明确区分 **“长共享 Prompt”** 和 **“短 Decode 后缀”**：
-- Prefill 结束时，直接在 **Prompt 的精确最后一个 token 处**落盘 1 份共享状态 $$S_{ctx}$$（每请求仅存 1 份，1 MiB FP32），不再迁就 `align` 模式的 Block 边界——尾巴 $$\rho$$ 直接归零！
-
-#### 第 2 步：把 GDN 状态更新改写成“紧凑三元组 GTR”
-回顾 GDN 的原始递推式（论文式 1），把括号里那一大串纠偏向量打包成一个整体，记作 **$$\delta_t \in \mathbb{R}^{d_v}$$**（论文式 2）：
+**祖先表的每一列对应记录池的一行。** `h[b, j]` 指出第 `b` 条 Beam 在历史第 `j` 步应读哪个槽。令 $$p_b$$ 为孩子 $$b$$ 的父槽位。取出父 Beam 的整行索引，再把 $$p_b$$ 追加到末尾（符号 $$\Vert$$ 表示拼接），即[论文式 5](https://arxiv.org/html/2609.12399v1#S3.SS3)。
 
 $$
-S_t = \alpha_t S_{t-1} + \underbrace{\beta_t\big(v_t - \alpha_t S_{t-1} k_t\big)}_{\text{打包记作 }\delta_t}\, k_t^\top \;=\; \alpha_t S_{t-1} + \delta_t k_t^\top
+h_{\mathrm{new}}[b]=h_{\mathrm{old}}[p_b]\ \Vert\ [p_b]
 $$
 
-OneLA 把这个三元组 **$$r_t = (\alpha_t,\ \delta_t,\ k_t)$$** 称为一条 **GTR（GDN Transition Record，状态转移记录）**。
+| 下一轮路径 | 父路径及槽位 | 继承的索引 | 新索引 | 处理新 token 前回放 |
+|---|---|---|---|---|
+| AYM | AY，槽 1 | `[0]` | `[0, 1]` | A → Y |
+| AXN | AX，槽 0 | `[0]` | `[0, 0]` | A → X |
+| AYP | AY，槽 1 | `[0]` | `[0, 1]` | A → Y |
 
-**算清显存与写入压缩比（Qwen3.5-0.8B 几何，单层单 Beam）**：
-- **FullState 写回完整矩阵 $$S_t$$（FP32）**：$$H_V \times d_v \times d_k \times 4\text{ B} = 16 \times 128 \times 128 \times 4\text{ B} = \mathbf{1,048,576\text{ B} = 1\text{ MiB}}$$；
-- **OneLA 只追加 1 条 GTR $$r_t$$（BF16）**：$$\big[H_V \times (1 + d_v) + H_K \times d_k\big] \times 2\text{ B} = 16 \times (1 + 128 + 128) \times 2\text{ B} = \mathbf{8,224\text{ B} \approx 8\text{ KiB}}$$；
-- **压缩比**：$$1,048,576 \div 8,224 = \mathbf{127.5\times}$$！（正好对应论文实测“逻辑写入减少 127×”！）
+新表里没有 CT 的行，历史 GTR 也无须搬动。初始 `h` 是形状为 `[W, 0]` 的整数表。对所有父路径和候选统一排名，代码用对数概率相加，省略结束符和长度惩罚。
 
-#### 灵魂一问：为什么存 $$\delta_t$$，而不是像 ReplaySSM 那样存原始输入 $$(\beta_t, v_t)$$？
-我们来**连推 3 步**（从 $$S_{ctx} \to S_0 \to S_1 \to S_2$$），答案立刻水落石出：
-- Step 0：$$S_0 = \alpha_0 S_{ctx} + \delta_0 k_0^\top$$
-- Step 1：$$S_1 = \alpha_1 S_0 + \delta_1 k_1^\top = (\alpha_1 \alpha_0) S_{ctx} + (\alpha_1 \delta_0) k_0^\top + \delta_1 k_1^\top$$
-- Step 2：$$S_2 = \alpha_2 S_1 + \delta_2 k_2^\top = (\alpha_2\alpha_1\alpha_0) S_{ctx} + (\alpha_2\alpha_1 \delta_0) k_0^\top + (\alpha_2 \delta_1) k_1^\top + \delta_2 k_2^\top$$
-
-一般地，任意第 $$t$$ 步前的状态都能展开成（**后缀完全线性叠加**）：
-
-$$
-S_{t-1} = \Big(\prod_{j=0}^{t-1} \alpha_j\Big)\, S_{ctx} \;+\; \sum_{j=0}^{t-1} \Big(\prod_{i=j+1}^{t-1} \alpha_i\Big)\, \delta_j k_j^\top
-$$
-
-> **深度提示**：**看懂这一步，你就看懂了 OneLA 一半的魔法！**
-> - **如果只存 $$(\beta_j, v_j)$$**：每步的真实写入量 $$\beta_j(v_j - \alpha_j S_{j-1} k_j)$$ **还死死绑着当时的父矩阵 $$S_{j-1}$$**；以后每次想用第 $$j$$ 条记录，都必须先把完整的 $$S_{j-1}$$ 重建出来才能算减法——又退回 ReplaySSM 的矩阵重放了！
-> - **存 $$\delta_j$$**：在生成第 $$j$$ 步的当下，我们已经顺手把对 $$S_{j-1}$$ 的依赖算完、**凝固成常量向量 $$\delta_j$$** 存下来了！
-> - 从展开式一眼可见：**后缀部分彻底退化成了一个“以 $$k_j$$ 为 Key、以 $$\delta_j$$ 为 Value、带衰减的只追加 KV 列表”！** 这与我们在 3.1 节 Prefill Stage 5 看到的 $$V_{\text{new}}$$ 完全同构！
-
----
-
-### 6.2 压缩②：投影回放（Projection Replay）—— 把矩阵重放压缩成 2 个向量！
-
-第 2.1 节说明了本步只需 $$S_{t-1}k_t$$ 和 $$S_{t-1}q_t$$。现在只有共享状态 $$S_{ctx}$$ 和当前 Beam 的历史记录 $$r_0,\dots,r_{t-1}$$，怎样直接算出这两个向量？
-
-#### 一步步代数推导（仅 3 行，严格等价、零近似！）
-
-从 $$S_{-1}=S_{ctx}$$ 出发，令 $$x$$ 分别取当前的 $$k_t$$ 和 $$q_t$$。把历史记录 $$r_j$$ 对应的状态更新式右乘 $$x$$，就得到投影回放公式（论文式 3）。
-
-$$
-\begin{aligned}
-u^{(j)}(x) &= S_j x \\
-           &= (\alpha_j S_{j-1}+\delta_j k_j^\top)x \\
-           &= \alpha_j u^{(j-1)}(x)+\delta_j\underbrace{(k_j^\top x)}_{\text{标量}}
-\end{aligned}
-$$
-
-每条记录只需对两个向量分别做一次点积和向量更新，无需重建 $$S_j$$。
-
-#### 第 3 个 token 来了，怎么增量回放？
-
-本节从 0 编号。**处理第 3 个后缀 token 时（$$t=2$$），固定本步的 $$k_2,q_2$$，沿当前 Beam 的祖先路径依次回放 $$r_0,r_1$$。** 下面的三行对 $$x=k_2$$ 和 $$x=q_2$$ 各算一遍。
-
-$$
-\begin{aligned}
-\text{共享前缀}\quad u^{(-1)}(x)&=S_{ctx}x \\
-\text{回放 }r_0\quad u^{(0)}(x)&=\alpha_0 u^{(-1)}(x)+\delta_0(k_0^\top x)=S_0x \\
-\text{回放 }r_1\quad u^{(1)}(x)&=\alpha_1 u^{(0)}(x)+\delta_1(k_1^\top x)=S_1x
-\end{aligned}
-$$
-
-两轮回放就得到了 $$u_k^{(1)}=u^{(1)}(k_2)=S_1k_2$$ 和 $$u_q^{(1)}=u^{(1)}(q_2)=S_1q_2$$。代回论文式 4 即可算出纠偏量和输出。
-
-$$
-\begin{aligned}
-\delta_2 &= \beta_2(v_2-\alpha_2 u_k^{(1)}) \\
-o_2 &= \alpha_2 u_q^{(1)}+\delta_2(k_2^\top q_2)
-\end{aligned}
-$$
-
-**本步只需追加一条记录 $$r_2=(\alpha_2,\delta_2,k_2)$$。** 下一步的 $$k_3,q_3$$ 变了，不能直接沿用这两个投影。OneLA 会用新方向重新查询 $$S_{ctx}$$，再依次回放 $$r_0,r_1,r_2$$。
-
-[![投影回放 vs 重建矩阵](/assets/images/gdn-vllm-onela/fig_projection_replay.svg)](/assets/images/gdn-vllm-onela/fig_projection_replay.svg)
-
-*投影回放 vs 重建矩阵（点击可查看原尺寸 SVG）*
-
-#### 完整闭环 2×2 手算验证（同时验证 $$\delta_1$$ 和 $$o_1$$，证明严格等价！）
-设共享上下文 $$S_{ctx}=\begin{bmatrix}1&2\\3&4\end{bmatrix}$$，Step 0 已存 GTR：$$r_0 = \big(\alpha_0=0.5,\ \delta_0=\begin{bmatrix}1\\1\end{bmatrix},\ k_0=\begin{bmatrix}1\\0\end{bmatrix}\big)$$。
-现在来到 **Step 1**，输入 $$q_1=\begin{bmatrix}1\\1\end{bmatrix},\ k_1=\begin{bmatrix}0\\1\end{bmatrix},\ v_1=\begin{bmatrix}2\\3\end{bmatrix},\ \alpha_1=0.5,\ \beta_1=1.0$$：
-
-| 步骤 | ❌ 笨办法（重建完整矩阵 $$S_0, S_1$$） | ✅ OneLA 投影回放（全程不建任何矩阵！） |
-|---|---|---|
-| **起点** | 重建 $$S_0 = 0.5\begin{bmatrix}1&2\\3&4\end{bmatrix}+\begin{bmatrix}1\\1\end{bmatrix}\begin{bmatrix}1&0\end{bmatrix} = \begin{bmatrix}1.5&1\\2.5&2\end{bmatrix}$$ | 用共享 $$S_{ctx}$$ 初始化两个向量：<br/>$$u_q^{(-1)} = S_{ctx} q_1 = [3, 7]^\top$$，$$u_k^{(-1)} = S_{ctx} k_1 = [2, 4]^\top$$ |
-| **消化 Step 0** | 查旧值：$$S_0 k_1 = \begin{bmatrix}1.5&1\\2.5&2\end{bmatrix}\begin{bmatrix}0\\1\end{bmatrix} = [1, 2]^\top$$ | 回放 $$r_0$$（纯向量运算）：<br/>• $$k_0^\top q_1 = 1 \implies u_q^{(0)} = 0.5[3,7]^\top + 1\cdot[1,1]^\top = [2.5, 4.5]^\top$$<br/>• $$k_0^\top k_1 = 0 \implies u_k^{(0)} = 0.5[2,4]^\top + 0\cdot[1,1]^\top = \mathbf{[1, 2]^\top}$$ |
-| **算本步 $$\delta_1$$** | $$\delta_1 = 1.0\cdot([2,3]^\top - 0.5[1,2]^\top) = \mathbf{[1.5, 2.0]^\top}$$ | $$\delta_1 = 1.0\cdot([2,3]^\top - 0.5\cdot u_k^{(0)}) = \mathbf{[1.5, 2.0]^\top}$$ ✅ |
-| **算本步 $$o_1$$** | 再重建 $$S_1 = 0.5 S_0 + \delta_1 k_1^\top = \begin{bmatrix}0.75&2.0\\1.25&3.0\end{bmatrix}$$<br/>再乘 $$q_1$$：$$o_1 = S_1 q_1 = \mathbf{[2.75,\ 4.25]^\top}$$ | $$k_1^\top q_1 = 1$$，直接套式 4：<br/>$$o_1 = 0.5[2.5, 4.5]^\top + 1\cdot[1.5, 2.0]^\top = \mathbf{[2.75,\ 4.25]^\top}$$ ✅ |
-
-**压缩收益量化（单头 $$d_v = d_k = 128$$）**：
-- **单步回放计算量**：从矩阵级 $$\mathcal{O}(d_v d_k) \approx 16,384$$ 次操作降到向量级 $$2\times(d_v+d_k) = 512$$ 次操作 —— **直降 32×**！
-- **片上工作内存**：从 1 张 $$128\times 128$$ FP32 矩阵（**64 KiB/头**，寄存器根本塞不下！）降到 **2 个 128 维向量（仅 1 KiB/头）** —— **直降 64×，轻松常驻 GPU 寄存器！**
-- **数值精度**：论文在 405 组测试形状上对标 FP32 FullState，最大绝对误差仅 **$$4.88\times 10^{-4}$$**（纯浮点舍入级差异，数学严格等价）。
-
----
-
-### 6.3 压缩③：动态祖先索引（Ancestry Index）—— GDN 版的 PagedAttention Block Table
-
-GTR 已经变成只追加、不可变的记录，那面对 Beam Search 每步的 **剪枝、重排、一父多子（扇出）**，怎么做到像 FullAttn 的 PagedAttention 一样“零数据拷贝”？
-
-答案就是加一层极轻的间接指针表——**祖先索引 $$h_t(b, j)$$**（论文式 5），记录“当前第 $$t$$ 步的逻辑 Beam $$b$$，它在历史第 $$j$$ 步用的 GTR 存在物理 GTR 池的哪个槽位”：
-
-$$
-h_t(b, j) = \begin{cases}
-h_{t-1}\big(\pi_t(b),\, j\big), & 0 \le j < t-1 \quad \text{（直接抄父 Beam 的旧族谱）} \\
-\pi_t(b), & j = t-1 \quad \text{（记下父 Beam 上一步的物理槽位）}
-\end{cases}
-$$
-
-**看下图左半边（4-Beam 真实演化案例）**：
-- 物理 GTR 池按步追加，写进去后**永远锁死不动**；
-- Step 2 全局 Top-K 选出父映射 $$\pi_2 = [2, 2, 0, 3]$$（父 `1,2` 一父生二子变成新 Beam 0 和 1；父 `1,0` 重排到 Beam 2；父 `1,1` 被剪枝）：
-  - **Beam 0 和 Beam 1** 只需把表项 `h₂` 填成 `[0, 2]`（仅 **2 个 int32 = 8 字节**！），共同指向同一条历史链 `r(0,0) → r(1,2)`；
-  - 哪怕生成 $$O=7$$（$$T=6$$），每条 Beam 拷贝祖先索引也只要 $$6 \times 4\text{ B} = \mathbf{24\text{ Bytes}}$$ —— 对比 FullState 每条 Beam 整矩阵 `memcpy` 拷贝 **2 MiB（读 1 + 写 1）**，**搬运量暴降超过 87,000 倍！**
-  - 而且整张祖先表极小，可以直接在 GPU 上原地更新，**完美兼容 CUDA Graph**！
-
-[![动态祖先索引与 Fused Shared-Context Kernel 拆解](/assets/images/gdn-vllm-onela/fig_onela_ancestry_and_kernel.svg)](/assets/images/gdn-vllm-onela/fig_onela_ancestry_and_kernel.svg)
-
-*动态祖先索引与 Fused Shared-Context Kernel 拆解（点击可查看原尺寸 SVG）*
-
----
-
-### 6.4 压缩④：Fused Shared-Context GPU Kernel —— 算术强度暴涨 45.6× 的最后一击！
-
-前面三步把“存多少”和“拷多少”解决完了，但还剩最后一个关键硬件瓶颈：**每个 Beam 算初始投影 $$u_q^{(-1)} = S_{ctx} q_t$$ 和 $$u_k^{(-1)} = S_{ctx} k_t$$ 时，都要用到 $$S_{ctx}$$！**
-如果像 ReplaySSM 那样让 512 条 Beam 各自去 HBM 搬一遍 $$S_{ctx}$$，那 4 MiB 的 $$S_{ctx}$$ 还是会被重复读 512 遍，算术强度依然上不去！
-
-**OneLA 的硬件级解法（对照上图右半边与论文 Fig. 5）**：把 **共享上下文投影 + 祖先感知回放 + 当前步更新 + GTR 追加写** 全部融进 **1 个 GPU Kernel**！
-
-1. **Thread Block 任务划分**：每个 Thread Block 负责 Value 维度的 $$B_V$$ 行切片，**同时管一组 $$B_G$$ 个 Beam**（而不是像 vLLM Decode 内核那样 1 个 Block 只管 1 条 Beam！）。
-2. **① 片上加载 1 次 $$S_{ctx}$$，跨 $$B_G$$ 个 Beam 复用（GEMV → GEMM 质变！）**：
-   - Thread Block 从 HBM **只加载 1 次** `S_ctx[B_V, 128]` 到片上高速缓存（SRAM / 寄存器）；
-   - 把组内 $$B_G$$ 个 Beam 的查询向量和键向量拼成一个 `[128 × 2·B_G]` 的矩阵 `[q₀..q_{BG-1}, k₀..k_{BG-1}]`，一口气乘上片上的 `S_ctx[B_V, 128]`！
-   - **跨 Beam 复用**。FullState 对每条 Beam 的状态分别做 Key 和 Query 投影，递推算术强度约 0.88 FLOP/B。OneLA 把 $$2W$$ 个向量合在一起乘**同一张前缀矩阵**（GEMM）。
-3. **② 片上寄存器循环回放（零中间矩阵落 HBM）**：
-   - 初始化好的累加器 `u_q[B_V]`、`u_k[B_V]` 一直留在 Warp 寄存器里；
-   - 循环 $$j = 0 \dots t-1$$：查祖先表 `slot = h_t(b, j)`，从 HBM gather 对应的 8 KiB GTR `r_j = (α_j, δ_j, k_j)`，直接在寄存器里做向量点积与 axpy 更新 `u_q, u_k`。
-4. **③ 片上出结果 + 极轻追加写**：
-   - 在寄存器里直接算出 $$\delta_t$$ 和 $$o_t$$；
-   - 写回 HBM 时，只写出输出 $$o_t$$ 和 **1 条 8 KiB 的新 GTR $$r_t$$** —— **彻底消灭 1 MiB 状态矩阵的 HBM 写回！**
-
----
-
-### 6.5 三方案四笔账终极核对、容量边界与实测结果
-
-把 FullState、ReplaySSM、OneLA 放在同一配置（Qwen3.5 几何，$$R=4,\ W=512$$，单层 GDN）下，四笔账一目了然：
-
-[![三方案四笔账终极核对](/assets/images/gdn-vllm-onela/fig_onela_teardown_ledger.svg)](/assets/images/gdn-vllm-onela/fig_onela_teardown_ledger.svg)
-
-*三方案四笔账终极核对（点击可查看原尺寸 SVG）*
-
-#### 逐笔验算 OneLA 的实测数字（全部严丝合缝）
-记单层 $$\lvert S \rvert = 1\text{ MiB}$$，$$\lvert r \rvert = 8,224\text{ B} \approx 8.03\text{ KiB}$$：
-1. **常驻显存账**：$$\text{Cap}_{\text{OneLA}} = R\cdot\lvert S \rvert + T\cdot R\cdot W\cdot\lvert r \rvert$$
-   - **$$O=3\ (T=2)$$**：$$4\text{ MiB} + 2 \times 2048 \times 8.03\text{ KiB} = 4 + 32.1 = \mathbf{36.1\text{ MiB}}$$（论文实测 **36.3 MiB**，对比 FullState **56.5× ↓** ✅）
-   - **$$O=7\ (T=6)$$**：$$4\text{ MiB} + 6 \times 16.06\text{ MiB} = \mathbf{100.4\text{ MiB}}$$（论文实测 **101 MiB**，对比 FullState **20.3× ↓** ✅）
-   - 18 层全模型显存从 **36 GiB 暴降到 0.65 GiB（O=3）~ 1.8 GiB（O=7）**！
-2. **逻辑写入账**：仅追加 GTR，2 步写入 $$2 \times 2048 \times 8.03\text{ KiB} \approx \mathbf{32.1\text{ MiB}}$$（论文实测 **32.3 MiB**，对比 FullState 4,102 MiB 精准下降 **127×** ✅）。
-3. **物理 DRAM 流量账**：$$O=3$$ 单层仅搬运 **161 MiB**（对比 FullState 12.1 GiB 降 **76.9×**，对比 ReplaySSM 6.3 GiB 降 **39.9×**；18 层全模型从 216 GiB 降到仅 **2.8 GiB**！）。
-4. **算术强度 & 延迟账**：算术强度跃迁至 **40.0 FLOP/B**（比 FullState 高 **45.6×**、比 ReplaySSM 高 **20.6×**），单层延迟暴降到 **0.0755 ms（O=3，快 39.7×）** 和 **0.308 ms（O=7，快 35.4×）**！
-
-#### 适用边界：OneLA 什么时候会失效？（容量平衡点 $$T \approx 127$$）
-OneLA 不是银弹——它的 GTR 池随生成步数 $$T$$ 线性增长，累计回放计算量随 $$T$$ 呈二次增长（$$\sum_{t=1}^{T} t = \mathcal{O}(T^2)$$）：
-- 当 $$T \approx \lvert S \rvert / \lvert r \rvert \approx \mathbf{127}$$ 步时，OneLA 的显存占用追平 FullState；
-- 因此 **OneLA 精准契合“短后缀 + 大 Beam”的生成式推荐场景（$$T = 3\text{–}7 \ll 127$$）**，而不适合普通对话 LLM 生成几千个 token 的长文本解码。
-
-```mermaid
-xychart-beta
-    title "单层 GDN 显存占用 vs Decode 步数 T（R=4, W=512, MiB）"
-    x-axis "Decode 步数 T" ["1", "2", "6", "16", "32", "64", "96", "128"]
-    y-axis "MiB" 0 --> 2200
-    line [2048, 2048, 2048, 2048, 2048, 2048, 2048, 2048]
-    line [20, 36, 100, 261, 518, 1032, 1546, 2060]
+```python
+def beam_step(scores, logp, h):
+    W, vocab = logp.shape
+    total = (scores[:, None] + logp).ravel()
+    idx = np.argsort(-total)[:W]        # 示意全局 Top-W
+    parent, token = divmod(idx, vocab)
+    new_h = np.column_stack((h[parent], parent))
+    return total[idx], token, new_h
 ```
 
-#### 全套件实测与 Amdahl 端到端拆解
-- **405 种形状算子级中位数加速**：对比 vLLM FullState **40.5×**、SGLang FullState **42.5×**、vLLM/SGLang ReplaySSM **17.5×**、FlashInfer **41.5×**、TensorRT-LLM **46.3×**；
-- **完整模型端到端 Decode 加速**：**1.54–2.46×**（Qwen3.5-0.8B，$$R=4,\ W=256$$，Prompt 1K/5K，$$O=3\text{–}7$$）。
-- **为什么算子快 ~40×，端到端只快 ~2×？** 按 Amdahl 定律 $$\text{Speedup}_{e2e} = \frac{1}{(1-f)+f/s}$$（$$s \approx 37$$）反推：优化前 GDN 状态路径占总 Decode 时间比例 $$f \approx \mathbf{36\%\text{–}61\%}$$。剩下的 40%~60% 耗时在 **6 层 FullAttn、24 层 FFN、LM Head 与 Beam 调度** 上——这就自然引出了下一节：模型里那 6 层（特别是最后一层）FullAttn 到底和 GDN 有什么不一样？
+<a id="62-压缩投影回放projection-replay-把矩阵重放压缩成-2-个向量"></a>
+
+<a id="projection-replay"></a>
+
+### 6.3 投影回放怎样算出第三个 token M？
+
+AYM 的索引 `[0, 1]` 指向 `pool[0]` 的 A 和 `pool[1]` 的 Y。计算 M 时只需从父状态读出 $$S_{AY}k_M$$ 和 $$S_{AY}q_M$$。令 $$x$$ 分别取当前 token 的 $$k_M,q_M$$，将每一步的更新式右乘 $$x$$，得到[投影回放公式](https://arxiv.org/html/2609.12399v1#S3.SS2)。
+
+$$
+\begin{aligned}
+S_jx&=(\alpha_j S_{j-1}+\delta_j k_j^\top)x\\
+&=\alpha_j(S_{j-1}x)+\delta_j\underbrace{(k_j^\top x)}_{\text{标量}}.
+\end{aligned}
+$$
+
+例如 X 和 Y 都只回放 A。对 X 的 Key，$$S_A k_X=\alpha_A S_{\mathrm{ctx}}k_X+\delta_A(k_A^\top k_X)$$。换成 Y 就用 $$k_Y$$ 重新投影。若 $$k_A$$ 与 $$x$$ 正交，A 的新写入对这个方向贡献为零，旧投影仍要乘 $$\alpha_A$$。
+
+回到第三步。沿 A、Y 回放时，始终固定 M 的方向 $$x$$。
+
+$$
+\begin{aligned}
+u_0(x)&=S_{\mathrm{ctx}}x,\\
+u_1(x)&=\alpha_A u_0(x)+\delta_A(k_A^\top x)=S_Ax,\\
+u_2(x)&=\alpha_Y u_1(x)+\delta_Y(k_Y^\top x)=S_{AY}x.
+\end{aligned}
+$$
+
+于是可以跳过 $$S_A,S_{AY},S_{AYM}$$ 三张矩阵，直接算出 M 的纠偏量和输出。
+
+$$
+\begin{aligned}
+\delta_M&=\beta_M(v_M-\alpha_M u_2(k_M)),\\
+o_M&=\alpha_M u_2(q_M)+\delta_M(k_M^\top q_M).
+\end{aligned}
+$$
+
+最后把 $$r_M=(\alpha_M,\delta_M,k_M)$$ 写到第 3 步的槽 0。**M 和 P 共享 A、Y 的记录，但用各自的 Key 和 Query 回放，投影结果通常也不同。** 每条历史记录的回放从 $$O(d_vd_k)$$ 降为 $$O(d_v+d_k)$$，起点的两次矩阵投影仍要算。
+
+<a id="64-压缩fused-shared-context-gpu-kernel--算术强度暴涨-456-的最后一击"></a>
+
+### 6.4 多条 Beam 怎样复用一次状态读取？
+
+把同组 Beam 的当前 Key 和 Query 按列拼起来，初始投影就能合成一次矩阵乘法。
+
+$$
+[U_k\;U_q]=S_{\mathrm{ctx}}[K\;Q].
+$$
+
+[OneLA 的融合内核](https://arxiv.org/html/2609.12399v1#S3.SS4)让一个线程块加载一次负责的状态行切片，在组内复用。例如组内有 32 条 Beam，这块数据就能同时服务 32 个 Key 和 32 个 Query。随后按索引读取祖先记录，在片上更新投影并计算输出，只写出结果和新记录。下面的单头伪代码中，`K`、`Q`、`V` 每列对应一条 Beam，`a`、`beta` 每条 Beam 各一个标量。`h.T` 的每一行指出同一历史步该读哪些槽。
+
+```python
+def onela_step(S_ctx, pool, h, K, Q, V, a, beta):
+    U = S_ctx @ np.concatenate((K, Q), axis=1)
+    uk, uq = np.split(U, 2, axis=1)
+    for j, slots in enumerate(h.T):
+        g, d, key = pool[j]
+        g, d, key = g[slots], d[:, slots], key[:, slots]
+        uk = g * uk + d * (key * K).sum(axis=0)
+        uq = g * uq + d * (key * Q).sum(axis=0)
+    delta = beta * (V - a * uk)
+    out = a * uq + delta * (K * Q).sum(axis=0)
+    pool.append((a, delta, K))          # 本步每个槽位只写一次
+    return out
+```
+
+例如第三步的 `slots` 依次为 `[0, 0, 0]` 和 `[1, 0, 1]`。三列先一起读 A，再分别读 Y、X、Y。每轮在各 GDN 层执行 `onela_step`，整模前向结束后再执行一次 `beam_step`。所有层共用同一张祖先表，各层保留自己的 $$S_{\mathrm{ctx}}$$ 和 GTR。
+
+<a id="65-三方案四笔账终极核对容量边界与实测结果"></a>
+
+### 6.5 收益与适用范围
+
+每个请求保留一份完整状态，每步追加 $$W$$ 条记录。设每条记录占 $$m$$ 字节，固定 Beam 宽度，忽略索引和对齐开销。单层总容量和每个请求的回放次数分别为
+
+$$
+\begin{aligned}
+\text{容量}&\approx RM+RTWm,\\
+\text{回放次数}&=W(0+1+\cdots+T-1)=\frac{WT(T-1)}2.
+\end{aligned}
+$$
+
+这解释了为什么 OneLA 适合**大 Beam、短后缀**。生成 3 或 7 个 SID 只做 2 或 6 步 Decode，每条 Beam 累计只回放 1 或 15 条记录。若持续长文本生成，记录池线性增长，累计回放次数按步数平方增长。
+
+[论文图 8](https://arxiv.org/html/2609.12399v1#S4.SS4) 中，$$R=4,W=512,O=3$$ 时，代入上式约为 36.1 MiB，单层实测为 **36.3 MiB**。相比 vLLM-ReplaySSM，实测 DRAM 流量从约 6.3 GiB 降到 161 MiB，状态处理耗时从 1.20 ms 降到 0.0755 ms，约快 **15.9 倍**。[整模实验](https://arxiv.org/html/2609.12399v1#S4.SS2) 用 $$W=256$$，相对 Controlled FullState 的累计 Decode 前向加速为 **1.54～2.46 倍**。Full Attention 和 FFN 仍需计算。
 
 ---
 
@@ -1021,29 +917,29 @@ xychart-beta
 
 ### 7.2 Infra 层面：FullAttn vs GDN 在大 Beam 下的本质差异（核心！）
 
-这是 Infra 同学最容易产生“顿悟”的地方。让我们在完全相同的配置（**Qwen3.5-0.8B，R=4，W=512，L=5000，O=7**）下，把 FullAttn 和 GDN 拉到同一张表里硬碰硬算一笔账：
+沿用 Qwen3.5-0.8B，取 $$R=4,W=512$$，Prompt 长度 5,000，输出 7 个 SID。下表按每条 Beam 预留 7 个后缀 KV 位置、实际执行 6 步 GDN Decode 估算，忽略分页填充。
 
 | 对比维度 | FullAttn（6 层，含最后一层） | GDN 原生 FullState（18 层） | GDN + OneLA（18 层） |
 |---|---|---|---|
 | **状态形态** | **KV Cache（只追加、不可变）** | 递归矩阵 $$S$$（原地稠密覆写） | 共享 $$S_{ctx}$$ + **只追加 GTR** |
-| **共享 Prompt 显存** | 5K × 2 KiB = **9.8 MiB / 请求 / 层**（4 请求共 **~39 MiB/层**，全 Beam 共享 1 份！） | **无法共享！** 每个 Beam 各自存 1 MiB | 1 MiB / 请求 / 层（4 请求仅 **4 MiB/层**，全 Beam 共享 1 份！） |
+| **共享 Prompt 显存** | 5K × 2 KiB = **9.8 MiB / 请求 / 层**（4 请求共 **~39 MiB/层**，全 Beam 共享 1 份！） | 分叉并更新后，每个 Beam 存一份 1 MiB 的最新状态 | 1 MiB / 请求 / 层（4 请求仅 **4 MiB/层**，全 Beam 共享 1 份！） |
 | **Beam 后缀显存** | 2048 beams × 7 tokens × 2 KiB ≈ **28 MiB / 层** | 已包含在 2048 × 1 MiB 里 | 2048 beams × 6 steps × 8 KiB ≈ **97 MiB / 层** |
 | **单层总显存** | **仅 ~67 MiB / 层** | **2048 MiB（2 GiB）/ 层** | **101 MiB / 层** |
 | **全模型合计显存** | 6 层合计 **~400 MiB** | 18 层合计 **36 GiB（大 90 倍！）** | 18 层合计 **~1.8 GiB** |
-| **Beam 分叉 / 重排** | **零拷贝**（PagedAttention 改 Block Table 引用计数） | **整矩阵拷贝**（读+写 2 MiB/beam/层） | **零拷贝**（改祖先索引 int32） |
-| **Decode 带宽瓶颈** | 512 个 Beam 重复读同一份 5K 共享 Prompt KV | 512 个 Beam 各自读+写 1 MiB 独立矩阵 | 已解决（$$S_{ctx}$$ 跨 Beam 复用变 GEMM） |
-| **对应的跨 Beam 加速技术** | **Cascade Attention / Shared-Prefix Attention / FlashInfer Cascade / xGR** | 无解（矩阵不同无法合并） | **OneLA Fused Shared-Context Kernel** |
+| **Beam 分叉 / 重排** | 完整 KV 块可共享 | 父槽可重映射，分支更新需分开写 | 更新祖先索引，历史 GTR 不移动 |
+| **Decode 带宽瓶颈** | 512 个 Beam 重复读同一份 5K 共享 Prompt KV | 512 个 Beam 各自读+写 1 MiB 独立矩阵 | 线程块内跨 Beam 复用 $$S_{ctx}$$，还需读取祖先记录 |
+| **对应的跨 Beam 加速技术** | **Cascade Attention / Shared-Prefix Attention / FlashInfer Cascade / xGR** | 不同状态分别做投影 | **OneLA Fused Shared-Context Kernel** |
 
 [![FullAttn vs GDN 本质对比](/assets/images/gdn-vllm-onela/fig_fullattn_vs_gdn.svg)](/assets/images/gdn-vllm-onela/fig_fullattn_vs_gdn.svg)
 
-*FullAttn vs GDN 本质对比（点击可查看原尺寸 SVG）*
+*图中按共享完整 KV 块和复制 FullState 的方案示意。若读写槽分离，子分支也可直接读取同一份父状态。*
 
-> **核心要点**：**两个最值得记住的 Infra 洞察**：
-> 1. **反直觉的显存倒挂**：在传统对话场景，我们总觉得 FullAttn 吃显存、LinearAttn 省显存。但在 **大 Beam GR** 里正好反过来——因为 FullAttn 的 KV Cache 天然支持 Prefix Sharing（加之 Qwen3.5 的 GQA 只有 2 个 KV head），6 层 FullAttn 全部加起来才 **~400 MiB**；而 18 层 GDN 在 FullState 下因为无法共享，吃掉了 **36 GiB**（差近 90 倍）！
-> 2. **优美的系统对称性**：
->    - 在 FullAttn 侧，解决大 Beam 重复读共享 Prompt KV 的办法是 **Shared-Prefix / Cascade Attention**（把 $$W$$ 个 Beam 的 $$Q$$ 拼成矩阵，一次性流式扫过共享 Prompt KV，GEMV → GEMM，再叠加各自短后缀 KV 的 Attention）；
->    - 在 GDN 侧，**OneLA 做的是完全对称的事**：把 $$W$$ 个 Beam 的 $$q_t, k_t$$ 拼起来，一次性复用共享的 $$S_{ctx}$$（GEMV → GEMM），再用祖先索引叠加各自短后缀 GTR 的投影回放！
-> 3. **为什么端到端加速是 1.54–2.46× 而不是 40×？** 当 OneLA 把 18 层 GDN 的瓶颈打掉以后，剩余时间的大头就落在了 **6 层 FullAttn（尤其是 L=5K 时每步扫 5K KV）+ 24 层 FFN + LM Head + Beam Selection 调度** 上。下一步要压榨端到端延迟，就要把 **OneLA（优化 GDN 层）** 和 **xGR / Cascade Attention（优化 FullAttn 层）** 结合起来。
+> **同样是共享 Prompt，两种层复用的内容不同。**
+> 1. 上述配置下，6 层 Full Attention 共享前缀后合计约 400 MiB，18 层 GDN 的 FullState 则占 36 GiB。
+> 2. 两类跨 Beam 优化都能让多条查询复用同一批数据。
+>    - Full Attention 的 Cascade Attention 让多条查询共用前缀 KV，再合入各自的后缀结果。
+>    - GDN 的 OneLA 在组内复用 $$S_{ctx}$$，再按祖先索引回放各自的后缀。
+> 3. **整模前向还包括哪些计算？** OneLA 优化的是 GDN 的递推，Full Attention、FFN、LM Head 等仍有开销。图 6 与图 8 的 Beam 宽度和对照组也不同。
 
 ---
 
@@ -1053,9 +949,9 @@ xychart-beta
 
 ```mermaid
 flowchart LR
-    A["FullState 每 Beam 1 MiB，递推 AI≈0.88，重排另计"] -->|"省写回与拷贝 (Checkpoint+重放)"| B["ReplaySSM AI≈1.94, 快 2.5× 但有尾巴 ρ、无跨 Beam 复用"]
-    B -->|"① 精准 S_ctx + 127× GTR ② 投影回放(矩阵→向量) ③ 祖先索引零拷贝 ④ 融合 Kernel(GEMV→GEMM)"| C["OneLA AI=40.0, 算子快 ~40× 显存降 56×, 写入降 127×"]
-    C --- D["与 FullAttn 侧的 Cascade/Shared-Prefix Attention 形成完美对称"]
+    A["FullState · 每条 Beam 一份最新状态"] -->|"推迟整矩阵写回"| B["ReplaySSM · 检查点和近期记录"]
+    B -->|"共享 Prompt 状态"| C["OneLA · 分叉时继承祖先索引"]
+    C --> D["按索引回放投影，在线程块内复用状态切片"]
     style A fill:#ffe0d6,stroke:#c0392b
     style B fill:#fde2c4,stroke:#b5651d
     style C fill:#cdeedd,stroke:#1d7a4f
@@ -1066,8 +962,8 @@ flowchart LR
 
 1. **把 Beam Search 下沉到引擎内部（Native Beam Group）**：不能再在入口层把每个 beam 当独立 request，Scheduler 和 ModelRunner 必须原生感知“这一组 $$W$$ 个 beam 共享同一个 `S_ctx_slot`”。
 2. **扩展 `MambaSpec` 状态池**：
-   - `S_ctx` 池：`[num_requests, H_V, d_k, d_v]`（FP32，Prefill 精确末尾写入，彻底绕开 `align` block 边界对齐问题）；
+   - `S_ctx` 池：`[num_requests, H_V, d_v, d_k]`（按本文矩阵方向，在 Prefill 结束时写入 FP32 状态）；
    - `GTR` 池：`[num_requests, T_max, W_max, H_V*(1+d_v) + H_K*d_k]`（BF16，若是 $$H_K < H_V$$ 的大尺寸 Qwen 模型，$$k_j$$ 按 $$H_K$$ 存，更省）；
-   - `Ancestry Index`：`[num_requests, W_max, T_max]`（int32，Beam 选择后在 GPU 上原地更新，兼容 CUDA Graph）。
+   - `Ancestry Index`：`[num_requests, W_max, T_max]`（int32，Top-K 后从旧表读取父索引，写入新表）。
 3. **补齐 Conv1d 状态的处理（论文未展开）**：Qwen3.5 的 GDN 层还有 `kernel=4` 的 Conv1d 状态（每层 36 KiB/beam，比 SSM 小 ~28 倍）。落地时要么直接按父索引 gather/拷贝这 36 KiB，要么把 pre-conv 的 token 向量也随 GTR 槽位一起按祖先索引回溯 3 步。
 4. **配套 FullAttn 侧优化**：6 层 FullAttn 开启 Prefix Caching 并搭配 Cascade / Shared-Prefix Attention 内核（如 FlashInfer Cascade），避免 512 个 beam 在最后一层等 6 层 FullAttn 上重复读 5K Prompt KV，把端到端收益进一步拉满。
