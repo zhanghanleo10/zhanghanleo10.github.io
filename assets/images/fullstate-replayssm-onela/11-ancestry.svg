@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="482" viewBox="0 0 1000 482" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">两行物理记录对应三条不同的逻辑路径</title>
+<desc id="desc">AYM 和 AYP 的历史索引都是 0、1，AXN 的索引为 0、0。没有搬动 A、B、C 或 X、Y、T 的记录。</desc>
+<defs>
+<marker id="a3a5a8c" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#3a5a8c"/></marker>
+<marker id="aaa5b18" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#aa5b18"/></marker>
+<marker id="a1d7a4f" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1d7a4f"/></marker>
+<marker id="a65788e" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#65788e"/></marker>
+<marker id="a1f2d3d" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1f2d3d"/></marker>
+<marker id="ab43d34" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#b43d34"/></marker>
+</defs>
+<rect width="1000" height="482" fill="#fff"/>
+<rect x="12" y="13" width="6" height="29" rx="3" fill="#1d7a4f" stroke="none" stroke-width="1.5"/>
+<text x="32" y="35.84" text-anchor="start" font-size="26" font-weight="700" fill="#1f2d3d">剪枝、分叉和重排，只改变谁引用哪条记录</text>
+<text x="984" y="34.12" text-anchor="end" font-size="18" font-weight="650" fill="#1d7a4f">ANCESTRY</text>
+<path d="M12 58L988 58" stroke="#dce4ee" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="12" y="78" width="424" height="326" rx="13" fill="#f5f8fd" stroke="#9aaccc" stroke-width="1.5"/>
+<rect x="453" y="78" width="535" height="326" rx="13" fill="#f3fbf6" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="224" y="120.14" text-anchor="middle" font-size="21" font-weight="680" fill="#3a5a8c">物理记录池  ·  写入后留在原槽</text>
+<text x="720" y="120.14" text-anchor="middle" font-size="21" font-weight="680" fill="#1d7a4f">第二轮筛选  ·  子路径继承父槽</text>
+<text x="165" y="171.46" text-anchor="middle" font-size="19" font-weight="580" fill="#536579">槽 0</text>
+<rect x="125" y="194" width="80" height="55" rx="9" fill="#1d7a4f" stroke="#1d7a4f" stroke-width="1.5"/>
+<text x="165" y="229.32" text-anchor="middle" font-size="23" font-weight="650" fill="#fff">A</text>
+<rect x="125" y="277" width="80" height="55" rx="9" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1.5"/>
+<text x="165" y="312.32" text-anchor="middle" font-size="23" font-weight="650" fill="#3a5a8c">X</text>
+<text x="265" y="171.46" text-anchor="middle" font-size="19" font-weight="580" fill="#536579">槽 1</text>
+<rect x="225" y="194" width="80" height="55" rx="9" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="265" y="229.32" text-anchor="middle" font-size="23" font-weight="650" fill="#65788e">B</text>
+<rect x="225" y="277" width="80" height="55" rx="9" fill="#1d7a4f" stroke="#1d7a4f" stroke-width="1.5"/>
+<text x="265" y="312.32" text-anchor="middle" font-size="23" font-weight="650" fill="#fff">Y</text>
+<text x="365" y="171.46" text-anchor="middle" font-size="19" font-weight="580" fill="#536579">槽 2</text>
+<rect x="325" y="194" width="80" height="55" rx="9" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="365" y="229.32" text-anchor="middle" font-size="23" font-weight="650" fill="#65788e">C</text>
+<rect x="325" y="277" width="80" height="55" rx="9" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="365" y="312.32" text-anchor="middle" font-size="23" font-weight="650" fill="#65788e">T</text>
+<text x="30" y="227.46" text-anchor="start" font-size="19" font-weight="600" fill="#536579">第 1 步</text>
+<text x="30" y="310.46" text-anchor="start" font-size="19" font-weight="600" fill="#536579">第 2 步</text>
+<text x="224" y="379.12" text-anchor="middle" font-size="18" font-weight="550" fill="#536579">B、C、T 已无引用</text>
+<text x="519" y="170.12" text-anchor="middle" font-size="18" font-weight="650" fill="#536579">父路径</text>
+<text x="604" y="170.12" text-anchor="middle" font-size="18" font-weight="650" fill="#536579">继承</text>
+<text x="690" y="170.12" text-anchor="middle" font-size="18" font-weight="650" fill="#536579">追加</text>
+<text x="784" y="170.12" text-anchor="middle" font-size="18" font-weight="650" fill="#536579">新索引</text>
+<text x="915" y="170.12" text-anchor="middle" font-size="18" font-weight="650" fill="#536579">子路径</text>
+<rect x="483" y="190" width="72" height="44" rx="9" fill="#fff" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="519" y="218.46" text-anchor="middle" font-size="19" font-weight="650" fill="#1d7a4f">AY</text>
+<text x="604" y="219.14" text-anchor="middle" font-size="21" font-weight="600" fill="#1d7a4f">[0]</text>
+<text x="646" y="218.8" text-anchor="middle" font-size="20" font-weight="550" fill="#536579">+</text>
+<rect x="670" y="192" width="40" height="40" rx="9" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="690" y="218.46" text-anchor="middle" font-size="19" font-weight="650" fill="#1d7a4f">1</text>
+<text x="736" y="218.8" text-anchor="middle" font-size="20" font-weight="620" fill="#536579">=</text>
+<text x="793" y="218.8" text-anchor="middle" font-size="20" font-weight="630" fill="#1d7a4f">[0, 1]</text>
+<path d="M835 212L858 212" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="866" y="190" width="98" height="44" rx="9" fill="#1d7a4f" stroke="#1d7a4f" stroke-width="1.5"/>
+<text x="915" y="218.8" text-anchor="middle" font-size="20" font-weight="650" fill="#fff">AYM</text>
+<rect x="483" y="255" width="72" height="44" rx="9" fill="#fff" stroke="#9aaccc" stroke-width="1.5"/>
+<text x="519" y="283.46" text-anchor="middle" font-size="19" font-weight="650" fill="#3a5a8c">AX</text>
+<text x="604" y="284.14" text-anchor="middle" font-size="21" font-weight="600" fill="#3a5a8c">[0]</text>
+<text x="646" y="283.8" text-anchor="middle" font-size="20" font-weight="550" fill="#536579">+</text>
+<rect x="670" y="257" width="40" height="40" rx="9" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1.5"/>
+<text x="690" y="283.46" text-anchor="middle" font-size="19" font-weight="650" fill="#3a5a8c">0</text>
+<text x="736" y="283.8" text-anchor="middle" font-size="20" font-weight="620" fill="#536579">=</text>
+<text x="793" y="283.8" text-anchor="middle" font-size="20" font-weight="630" fill="#3a5a8c">[0, 0]</text>
+<path d="M835 277L858 277" stroke="#3a5a8c" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a3a5a8c)"/>
+<rect x="866" y="255" width="98" height="44" rx="9" fill="#3a5a8c" stroke="#3a5a8c" stroke-width="1.5"/>
+<text x="915" y="283.8" text-anchor="middle" font-size="20" font-weight="650" fill="#fff">AXN</text>
+<rect x="483" y="320" width="72" height="44" rx="9" fill="#fff" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="519" y="348.46" text-anchor="middle" font-size="19" font-weight="650" fill="#1d7a4f">AY</text>
+<text x="604" y="349.14" text-anchor="middle" font-size="21" font-weight="600" fill="#1d7a4f">[0]</text>
+<text x="646" y="348.8" text-anchor="middle" font-size="20" font-weight="550" fill="#536579">+</text>
+<rect x="670" y="322" width="40" height="40" rx="9" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="690" y="348.46" text-anchor="middle" font-size="19" font-weight="650" fill="#1d7a4f">1</text>
+<text x="736" y="348.8" text-anchor="middle" font-size="20" font-weight="620" fill="#536579">=</text>
+<text x="793" y="348.8" text-anchor="middle" font-size="20" font-weight="630" fill="#1d7a4f">[0, 1]</text>
+<path d="M835 342L858 342" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="866" y="320" width="98" height="44" rx="9" fill="#1d7a4f" stroke="#1d7a4f" stroke-width="1.5"/>
+<text x="915" y="348.8" text-anchor="middle" font-size="20" font-weight="650" fill="#fff">AYP</text>
+<rect x="12" y="422" width="976" height="48" rx="10" fill="#f3fbf6" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="500" y="452.8" text-anchor="middle" font-size="20" font-weight="600" fill="#1d7a4f">查 [0, 1] 时，先读第 1 步的槽 0，再读第 2 步的槽 1，得到 A、Y。</text>
+</svg>

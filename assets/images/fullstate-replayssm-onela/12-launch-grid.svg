@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="495" viewBox="0 0 1000 495" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">一个 GPU 线程块对应 32 行状态和 32 条 Beam</title>
+<desc id="desc">按 Value 方向和 Beam 方向切分。横向一排线程块使用同一片状态，块内多个 Beam 共用这片数据。</desc>
+<defs>
+<marker id="a3a5a8c" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#3a5a8c"/></marker>
+<marker id="aaa5b18" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#aa5b18"/></marker>
+<marker id="a1d7a4f" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1d7a4f"/></marker>
+<marker id="a65788e" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#65788e"/></marker>
+<marker id="a1f2d3d" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1f2d3d"/></marker>
+<marker id="ab43d34" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#b43d34"/></marker>
+</defs>
+<rect width="1000" height="495" fill="#fff"/>
+<rect x="12" y="13" width="6" height="29" rx="3" fill="#1d7a4f" stroke="none" stroke-width="1.5"/>
+<text x="32" y="35.84" text-anchor="start" font-size="26" font-weight="700" fill="#1f2d3d">每个线程块负责哪一组 Beam、哪几行状态？</text>
+<text x="984" y="34.12" text-anchor="end" font-size="18" font-weight="650" fill="#1d7a4f">KERNEL  /  1</text>
+<path d="M12 58L988 58" stroke="#dce4ee" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="12" y="78" width="976" height="338" rx="13" fill="#f6f8fa" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="39" y="120.48" text-anchor="start" font-size="22" font-weight="680" fill="#1d7a4f">共享矩阵</text>
+<text x="360" y="120.48" text-anchor="start" font-size="22" font-weight="680" fill="#3a5a8c">线程块网格</text>
+<text x="791" y="120.48" text-anchor="start" font-size="22" font-weight="680" fill="#1d7a4f">选中的块</text>
+<text x="170" y="164.46" text-anchor="middle" font-size="19" font-weight="600" fill="#536579">128 列</text>
+<rect x="74" y="187" width="192" height="192" rx="2" fill="#dbe7f7" stroke="#3a5a8c" stroke-width="1.8"/>
+<path d="M98 188L98 378" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M122 188L122 378" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M146 188L146 378" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M170 188L170 378" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M194 188L194 378" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M218 188L218 378" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M242 188L242 378" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M75 211L265 211" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M75 235L265 235" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M75 259L265 259" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M75 283L265 283" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M75 307L265 307" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M75 331L265 331" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M75 355L265 355" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="74" y="235" width="192" height="48" rx="2" fill="#cdeedd" stroke="#1d7a4f" stroke-width="1.8"/>
+<path d="M98 236L98 282" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M122 236L122 282" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M146 236L146 282" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M170 236L170 282" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M194 236L194 282" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M218 236L218 282" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M242 236L242 282" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M75 259L265 259" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="66" y="264.78" text-anchor="end" font-size="17" font-weight="650" fill="#1d7a4f">32 行</text>
+<path d="M274 259L342 259" stroke="#1d7a4f" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<text x="308" y="239.78" text-anchor="middle" font-size="17" font-weight="680" fill="#1d7a4f">同一片</text>
+<text x="548" y="164.46" text-anchor="middle" font-size="19" font-weight="650" fill="#536579">512 条 Beam ÷ 32 ＝ 16 组</text>
+<rect x="354" y="187" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="378" y="187" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="402" y="187" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="426" y="187" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="450" y="187" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="474" y="187" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="498" y="187" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="522" y="187" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="546" y="187" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="570" y="187" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="594" y="187" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="618" y="187" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="642" y="187" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="666" y="187" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="690" y="187" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="714" y="187" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="354" y="235" width="21" height="44" rx="3" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1"/>
+<rect x="378" y="235" width="21" height="44" rx="3" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1"/>
+<rect x="402" y="235" width="21" height="44" rx="3" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1"/>
+<rect x="426" y="235" width="21" height="44" rx="3" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1"/>
+<rect x="450" y="235" width="21" height="44" rx="3" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1"/>
+<rect x="474" y="235" width="21" height="44" rx="3" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1"/>
+<rect x="498" y="235" width="21" height="44" rx="3" fill="#1d7a4f" stroke="#8bc5ab" stroke-width="1"/>
+<rect x="522" y="235" width="21" height="44" rx="3" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1"/>
+<rect x="546" y="235" width="21" height="44" rx="3" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1"/>
+<rect x="570" y="235" width="21" height="44" rx="3" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1"/>
+<rect x="594" y="235" width="21" height="44" rx="3" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1"/>
+<rect x="618" y="235" width="21" height="44" rx="3" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1"/>
+<rect x="642" y="235" width="21" height="44" rx="3" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1"/>
+<rect x="666" y="235" width="21" height="44" rx="3" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1"/>
+<rect x="690" y="235" width="21" height="44" rx="3" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1"/>
+<rect x="714" y="235" width="21" height="44" rx="3" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1"/>
+<rect x="354" y="283" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="378" y="283" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="402" y="283" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="426" y="283" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="450" y="283" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="474" y="283" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="498" y="283" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="522" y="283" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="546" y="283" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="570" y="283" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="594" y="283" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="618" y="283" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="642" y="283" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="666" y="283" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="690" y="283" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="714" y="283" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="354" y="331" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="378" y="331" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="402" y="331" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="426" y="331" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="450" y="331" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="474" y="331" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="498" y="331" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="522" y="331" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="546" y="331" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="570" y="331" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="594" y="331" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="618" y="331" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="642" y="331" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="666" y="331" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="690" y="331" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="714" y="331" width="21" height="44" rx="3" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1"/>
+<rect x="499" y="235" width="19" height="44" rx="3" fill="#1d7a4f" stroke="none" stroke-width="1.5"/>
+<circle cx="508" cy="257" r="5" fill="#fff"/>
+<path d="M508 257L741 257L777 223" stroke="#1d7a4f" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="796" y="185" width="158" height="49" rx="2" fill="#cdeedd" stroke="#1d7a4f" stroke-width="1.8"/>
+<path d="M815.75 186L815.75 233" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M835.5 186L835.5 233" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M855.25 186L855.25 233" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M875 186L875 233" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M894.75 186L894.75 233" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M914.5 186L914.5 233" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M934.25 186L934.25 233" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M797 209.5L953 209.5" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="875" y="268.14" text-anchor="middle" font-size="21" font-weight="680" fill="#1d7a4f">32 × 128</text>
+<text x="875" y="308.12" text-anchor="middle" font-size="18" font-weight="600" fill="#536579">FP32 · 16 KiB</text>
+<rect x="795" y="334" width="160" height="42" rx="9" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="875" y="361.8" text-anchor="middle" font-size="20" font-weight="650" fill="#1d7a4f">服务 32 条</text>
+<rect x="12" y="434" width="976" height="48" rx="10" fill="#f3fbf6" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="500" y="464.8" text-anchor="middle" font-size="20" font-weight="600" fill="#1d7a4f">单请求、单头示例  ·  4 个行块 × 16 个 Beam 组 ＝ 64 个线程块。每个小格代表一个块。</text>
+</svg>

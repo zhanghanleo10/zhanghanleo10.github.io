@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="477" viewBox="0 0 1000 477" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">从同一份 S 出发，沿 A 和 Y 回放当前 M 的两个投影</title>
+<desc id="desc">上路按 M 的 key 恢复旧值，用于计算纠偏。下路按 M 的 query 恢复读数，再加上本步纠偏得到输出。</desc>
+<defs>
+<marker id="a3a5a8c" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#3a5a8c"/></marker>
+<marker id="aaa5b18" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#aa5b18"/></marker>
+<marker id="a1d7a4f" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1d7a4f"/></marker>
+<marker id="a65788e" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#65788e"/></marker>
+<marker id="a1f2d3d" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1f2d3d"/></marker>
+<marker id="ab43d34" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#b43d34"/></marker>
+</defs>
+<rect width="1000" height="477" fill="#fff"/>
+<rect x="12" y="13" width="6" height="29" rx="3" fill="#1d7a4f" stroke="none" stroke-width="1.5"/>
+<text x="32" y="35.84" text-anchor="start" font-size="26" font-weight="700" fill="#1f2d3d">处理 M 时，只要恢复 AY 在两个方向上的读数</text>
+<text x="984" y="34.12" text-anchor="end" font-size="18" font-weight="650" fill="#1d7a4f">ONELA  /  STEP 3</text>
+<path d="M12 58L988 58" stroke="#dce4ee" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="258" y="105.14" text-anchor="middle" font-size="21" font-weight="650" fill="#1d7a4f">投影起点</text>
+<text x="519" y="105.14" text-anchor="middle" font-size="21" font-weight="650" fill="#1d7a4f">回放 A</text>
+<text x="761" y="105.14" text-anchor="middle" font-size="21" font-weight="650" fill="#1d7a4f">回放 Y</text>
+<rect x="12" y="137" width="140" height="225" rx="13" fill="#f3fbf6" stroke="#8bc5ab" stroke-width="1.5"/>
+<rect x="38" y="179" width="88" height="88" rx="2" fill="#cdeedd" stroke="#1d7a4f" stroke-width="1.8"/>
+<path d="M55.6 180L55.6 266" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M73.2 180L73.2 266" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M90.8 180L90.8 266" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M108.4 180L108.4 266" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M39 196.6L125 196.6" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M39 214.2L125 214.2" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M39 231.8L125 231.8" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M39 249.4L125 249.4" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="82" y="310.14" text-anchor="middle" font-size="21" font-weight="650" fill="#1d7a4f">共享 S</text>
+<path d="M152 246L224 180" stroke="#1d7a4f" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<text x="187" y="169.8" text-anchor="middle" font-size="20" font-weight="650" fill="#1d7a4f">× k<tspan dy="4" font-size="14">M</tspan></text>
+<rect x="248" y="139" width="20" height="82" rx="2" fill="#cdeedd" stroke="#1d7a4f" stroke-width="1.8"/>
+<path d="M249 155.4L267 155.4" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M249 171.8L267 171.8" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M249 188.2L267 188.2" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M249 204.6L267 204.6" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="258" y="250.12" text-anchor="middle" font-size="18" font-weight="600" fill="#1d7a4f">起点</text>
+<path d="M285 180L494 180" stroke="#1d7a4f" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="327.5" y="124" width="122" height="40" rx="9" fill="#fff" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="388.5" y="149.78" text-anchor="middle" font-size="17" font-weight="650" fill="#1d7a4f">衰减 ＋ 纠偏</text>
+<rect x="509" y="139" width="20" height="82" rx="2" fill="#cdeedd" stroke="#1d7a4f" stroke-width="1.8"/>
+<path d="M510 155.4L528 155.4" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M510 171.8L528 171.8" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M510 188.2L528 188.2" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M510 204.6L528 204.6" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="519" y="250.12" text-anchor="middle" font-size="18" font-weight="600" fill="#1d7a4f">A 后</text>
+<path d="M546 180L736 180" stroke="#1d7a4f" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="579" y="124" width="122" height="40" rx="9" fill="#fff" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="640" y="149.78" text-anchor="middle" font-size="17" font-weight="650" fill="#1d7a4f">衰减 ＋ 纠偏</text>
+<rect x="751" y="139" width="20" height="82" rx="2" fill="#cdeedd" stroke="#1d7a4f" stroke-width="1.8"/>
+<path d="M752 155.4L770 155.4" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M752 171.8L770 171.8" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M752 188.2L770 188.2" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M752 204.6L770 204.6" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="761" y="250.12" text-anchor="middle" font-size="18" font-weight="600" fill="#1d7a4f">AY 后</text>
+<path d="M790 180L838 180" stroke="#1d7a4f" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="849" y="154" width="123" height="52" rx="9" fill="#1d7a4f" stroke="#1d7a4f" stroke-width="1.5"/>
+<text x="910.5" y="187.14" text-anchor="middle" font-size="21" font-weight="650" fill="#fff">计算 δ</text>
+<path d="M152 246L224 316" stroke="#3a5a8c" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a3a5a8c)"/>
+<text x="187" y="339.8" text-anchor="middle" font-size="20" font-weight="650" fill="#3a5a8c">× q<tspan dy="4" font-size="14">M</tspan></text>
+<rect x="248" y="275" width="20" height="82" rx="2" fill="#dbe7f7" stroke="#3a5a8c" stroke-width="1.8"/>
+<path d="M249 291.4L267 291.4" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M249 307.8L267 307.8" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M249 324.2L267 324.2" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M249 340.6L267 340.6" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="258" y="386.12" text-anchor="middle" font-size="18" font-weight="600" fill="#3a5a8c">起点</text>
+<path d="M285 316L494 316" stroke="#3a5a8c" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a3a5a8c)"/>
+<rect x="327.5" y="260" width="122" height="40" rx="9" fill="#fff" stroke="#9aaccc" stroke-width="1.5"/>
+<text x="388.5" y="285.78" text-anchor="middle" font-size="17" font-weight="650" fill="#3a5a8c">衰减 ＋ 纠偏</text>
+<rect x="509" y="275" width="20" height="82" rx="2" fill="#dbe7f7" stroke="#3a5a8c" stroke-width="1.8"/>
+<path d="M510 291.4L528 291.4" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M510 307.8L528 307.8" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M510 324.2L528 324.2" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M510 340.6L528 340.6" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="519" y="386.12" text-anchor="middle" font-size="18" font-weight="600" fill="#3a5a8c">A 后</text>
+<path d="M546 316L736 316" stroke="#3a5a8c" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a3a5a8c)"/>
+<rect x="579" y="260" width="122" height="40" rx="9" fill="#fff" stroke="#9aaccc" stroke-width="1.5"/>
+<text x="640" y="285.78" text-anchor="middle" font-size="17" font-weight="650" fill="#3a5a8c">衰减 ＋ 纠偏</text>
+<rect x="751" y="275" width="20" height="82" rx="2" fill="#dbe7f7" stroke="#3a5a8c" stroke-width="1.8"/>
+<path d="M752 291.4L770 291.4" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M752 307.8L770 307.8" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M752 324.2L770 324.2" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M752 340.6L770 340.6" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="761" y="386.12" text-anchor="middle" font-size="18" font-weight="600" fill="#3a5a8c">AY 后</text>
+<path d="M790 316L838 316" stroke="#3a5a8c" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a3a5a8c)"/>
+<rect x="849" y="290" width="123" height="52" rx="9" fill="#3a5a8c" stroke="#3a5a8c" stroke-width="1.5"/>
+<text x="910.5" y="323.14" text-anchor="middle" font-size="21" font-weight="650" fill="#fff">输出 o</text>
+<path d="M910 214L910 283" stroke="#aa5b18" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#aaa5b18)"/>
+<text x="895" y="255.8" text-anchor="end" font-size="20" font-weight="650" fill="#aa5b18">δ</text>
+<rect x="12" y="417" width="976" height="48" rx="10" fill="#f3fbf6" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="500" y="447.8" text-anchor="middle" font-size="20" font-weight="600" fill="#1d7a4f">两行读同一组祖先记录。因为 M 的 k 和 q 不同，两次点积、两条投影都要分别算。</text>
+</svg>

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="493" viewBox="0 0 1000 493" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">前缀命中位置决定 Prompt 尾部是否会被重复处理</title>
+<desc id="desc">左侧假设每轮仅命中第 4608 个位置。右侧以 Prompt 结束时的矩阵为起点，不再处理 392 个尾部 token。</desc>
+<defs>
+<marker id="a3a5a8c" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#3a5a8c"/></marker>
+<marker id="aaa5b18" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#aa5b18"/></marker>
+<marker id="a1d7a4f" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1d7a4f"/></marker>
+<marker id="a65788e" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#65788e"/></marker>
+<marker id="a1f2d3d" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1f2d3d"/></marker>
+<marker id="ab43d34" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#b43d34"/></marker>
+</defs>
+<rect width="1000" height="493" fill="#fff"/>
+<rect x="12" y="13" width="6" height="29" rx="3" fill="#aa5b18" stroke="none" stroke-width="1.5"/>
+<text x="32" y="35.84" text-anchor="start" font-size="26" font-weight="700" fill="#1f2d3d">Prompt 有 5,000 个 token，能从哪里继续算？</text>
+<text x="984" y="34.12" text-anchor="end" font-size="18" font-weight="650" fill="#aa5b18">PREFIX CACHE</text>
+<path d="M12 58L988 58" stroke="#dce4ee" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="12" y="78" width="976" height="101" rx="13" fill="#f6f8fa" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="31" y="96" width="633" height="44" rx="9" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1.5"/>
+<text x="347.5" y="124.8" text-anchor="middle" font-size="20" font-weight="650" fill="#3a5a8c">已命中的前缀</text>
+<rect x="671" y="96" width="298" height="44" rx="9" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="820" y="124.8" text-anchor="middle" font-size="20" font-weight="650" fill="#aa5b18">尾部 392 个 token</text>
+<text x="34" y="164.78" text-anchor="start" font-size="17" font-weight="550" fill="#536579">0</text>
+<text x="667" y="165.12" text-anchor="middle" font-size="18" font-weight="650" fill="#3a5a8c">4,608</text>
+<text x="966" y="165.12" text-anchor="end" font-size="18" font-weight="650" fill="#aa5b18">5,000</text>
+<text x="23" y="224.48" text-anchor="start" font-size="22" font-weight="680" fill="#aa5b18">每轮只命中同一个检查点</text>
+<text x="632" y="224.48" text-anchor="start" font-size="22" font-weight="680" fill="#1d7a4f">直接保留 Prompt 末状态</text>
+<path d="M590 205L590 417" stroke="#d1dce8" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="60" y="281.12" text-anchor="middle" font-size="18" font-weight="600" fill="#536579">第 1 步</text>
+<rect x="114" y="254" width="184" height="42" rx="9" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="206" y="281.46" text-anchor="middle" font-size="19" font-weight="650" fill="#aa5b18">尾部 392</text>
+<rect x="309" y="254" width="43" height="42" rx="9" fill="#3a5a8c" stroke="#3a5a8c" stroke-width="1.5"/>
+<text x="330.5" y="281.46" text-anchor="middle" font-size="19" font-weight="650" fill="#fff">A</text>
+<text x="549" y="281.46" text-anchor="end" font-size="19" font-weight="650" fill="#aa5b18">393 个</text>
+<rect x="629" y="254" width="118" height="42" rx="9" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="688" y="281.46" text-anchor="middle" font-size="19" font-weight="650" fill="#1d7a4f">共享 S</text>
+<path d="M756 275L790 275" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="799" y="254" width="45" height="42" rx="9" fill="#3a5a8c" stroke="#3a5a8c" stroke-width="1.5"/>
+<text x="821.5" y="281.46" text-anchor="middle" font-size="19" font-weight="650" fill="#fff">A</text>
+<text x="60" y="339.12" text-anchor="middle" font-size="18" font-weight="600" fill="#536579">第 2 步</text>
+<rect x="114" y="312" width="184" height="42" rx="9" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="206" y="339.46" text-anchor="middle" font-size="19" font-weight="650" fill="#aa5b18">尾部 392</text>
+<rect x="309" y="312" width="43" height="42" rx="9" fill="#e8edf3" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="330.5" y="339.46" text-anchor="middle" font-size="19" font-weight="650" fill="#65788e">A</text>
+<rect x="359" y="312" width="43" height="42" rx="9" fill="#3a5a8c" stroke="#3a5a8c" stroke-width="1.5"/>
+<text x="380.5" y="339.46" text-anchor="middle" font-size="19" font-weight="650" fill="#fff">Y</text>
+<text x="549" y="339.46" text-anchor="end" font-size="19" font-weight="650" fill="#aa5b18">394 个</text>
+<rect x="629" y="312" width="118" height="42" rx="9" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="688" y="339.46" text-anchor="middle" font-size="19" font-weight="650" fill="#1d7a4f">共享 S</text>
+<path d="M756 333L790 333" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="799" y="312" width="45" height="42" rx="9" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="821.5" y="339.46" text-anchor="middle" font-size="19" font-weight="650" fill="#1d7a4f">A</text>
+<rect x="852" y="312" width="45" height="42" rx="9" fill="#3a5a8c" stroke="#3a5a8c" stroke-width="1.5"/>
+<text x="874.5" y="339.46" text-anchor="middle" font-size="19" font-weight="650" fill="#fff">Y</text>
+<text x="60" y="397.12" text-anchor="middle" font-size="18" font-weight="600" fill="#536579">第 3 步</text>
+<rect x="114" y="370" width="184" height="42" rx="9" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="206" y="397.46" text-anchor="middle" font-size="19" font-weight="650" fill="#aa5b18">尾部 392</text>
+<rect x="309" y="370" width="43" height="42" rx="9" fill="#e8edf3" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="330.5" y="397.46" text-anchor="middle" font-size="19" font-weight="650" fill="#65788e">A</text>
+<rect x="359" y="370" width="43" height="42" rx="9" fill="#e8edf3" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="380.5" y="397.46" text-anchor="middle" font-size="19" font-weight="650" fill="#65788e">Y</text>
+<rect x="409" y="370" width="43" height="42" rx="9" fill="#3a5a8c" stroke="#3a5a8c" stroke-width="1.5"/>
+<text x="430.5" y="397.46" text-anchor="middle" font-size="19" font-weight="650" fill="#fff">M</text>
+<text x="549" y="397.46" text-anchor="end" font-size="19" font-weight="650" fill="#aa5b18">395 个</text>
+<rect x="629" y="370" width="118" height="42" rx="9" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="688" y="397.46" text-anchor="middle" font-size="19" font-weight="650" fill="#1d7a4f">共享 S</text>
+<path d="M756 391L790 391" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="799" y="370" width="45" height="42" rx="9" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="821.5" y="397.46" text-anchor="middle" font-size="19" font-weight="650" fill="#1d7a4f">A</text>
+<rect x="852" y="370" width="45" height="42" rx="9" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="874.5" y="397.46" text-anchor="middle" font-size="19" font-weight="650" fill="#1d7a4f">Y</text>
+<rect x="905" y="370" width="45" height="42" rx="9" fill="#3a5a8c" stroke="#3a5a8c" stroke-width="1.5"/>
+<text x="927.5" y="397.46" text-anchor="middle" font-size="19" font-weight="650" fill="#fff">M</text>
+<rect x="12" y="433" width="976" height="48" rx="10" fill="#f6f8fa" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="500" y="463.8" text-anchor="middle" font-size="20" font-weight="600" fill="#536579">深蓝色是本步输入。右侧的绿色字母是回放记录，左侧的灰色字母是重新处理的 token。</text>
+</svg>

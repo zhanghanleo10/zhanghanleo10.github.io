@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="489" viewBox="0 0 1000 489" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">每条路径的历史访问量随 Decode 步数呈三角数增长</title>
+<desc id="desc">2 步累计回放 1 条旧记录，6 步累计 15 条，32 步累计 496 条。假设 Beam 宽度固定。</desc>
+<defs>
+<marker id="a3a5a8c" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#3a5a8c"/></marker>
+<marker id="aaa5b18" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#aa5b18"/></marker>
+<marker id="a1d7a4f" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1d7a4f"/></marker>
+<marker id="a65788e" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#65788e"/></marker>
+<marker id="a1f2d3d" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1f2d3d"/></marker>
+<marker id="ab43d34" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#b43d34"/></marker>
+</defs>
+<rect width="1000" height="489" fill="#fff"/>
+<rect x="12" y="13" width="6" height="29" rx="3" fill="#aa5b18" stroke="none" stroke-width="1.5"/>
+<text x="32" y="35.84" text-anchor="start" font-size="26" font-weight="700" fill="#1f2d3d">生成越长，每一步要翻看的旧记录就越多</text>
+<text x="984" y="34.12" text-anchor="end" font-size="18" font-weight="650" fill="#aa5b18">REPLAY COST</text>
+<path d="M12 58L988 58" stroke="#dce4ee" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="12" y="77" width="572" height="334" rx="13" fill="#fffbf5" stroke="#e6b784" stroke-width="1.5"/>
+<rect x="602" y="77" width="386" height="334" rx="13" fill="#f3fbf6" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="41" y="119.14" text-anchor="start" font-size="21" font-weight="670" fill="#aa5b18">沿一条路径连续 Decode 6 步</text>
+<text x="79.5" y="328.12" text-anchor="middle" font-size="18" font-weight="650" fill="#aa5b18">0 条</text>
+<text x="79.5" y="383.78" text-anchor="middle" font-size="17" font-weight="580" fill="#536579">第 1 步</text>
+<rect x="142" y="316" width="53" height="24" rx="4" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="168.5" y="297.12" text-anchor="middle" font-size="18" font-weight="650" fill="#aa5b18">1 条</text>
+<text x="168.5" y="383.78" text-anchor="middle" font-size="17" font-weight="580" fill="#536579">第 2 步</text>
+<rect x="231" y="316" width="53" height="24" rx="4" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<rect x="231" y="285" width="53" height="24" rx="4" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="257.5" y="266.12" text-anchor="middle" font-size="18" font-weight="650" fill="#aa5b18">2 条</text>
+<text x="257.5" y="383.78" text-anchor="middle" font-size="17" font-weight="580" fill="#536579">第 3 步</text>
+<rect x="320" y="316" width="53" height="24" rx="4" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<rect x="320" y="285" width="53" height="24" rx="4" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<rect x="320" y="254" width="53" height="24" rx="4" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="346.5" y="235.12" text-anchor="middle" font-size="18" font-weight="650" fill="#aa5b18">3 条</text>
+<text x="346.5" y="383.78" text-anchor="middle" font-size="17" font-weight="580" fill="#536579">第 4 步</text>
+<rect x="409" y="316" width="53" height="24" rx="4" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<rect x="409" y="285" width="53" height="24" rx="4" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<rect x="409" y="254" width="53" height="24" rx="4" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<rect x="409" y="223" width="53" height="24" rx="4" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="435.5" y="204.12" text-anchor="middle" font-size="18" font-weight="650" fill="#aa5b18">4 条</text>
+<text x="435.5" y="383.78" text-anchor="middle" font-size="17" font-weight="580" fill="#536579">第 5 步</text>
+<rect x="498" y="316" width="53" height="24" rx="4" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<rect x="498" y="285" width="53" height="24" rx="4" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<rect x="498" y="254" width="53" height="24" rx="4" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<rect x="498" y="223" width="53" height="24" rx="4" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<rect x="498" y="192" width="53" height="24" rx="4" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="524.5" y="173.12" text-anchor="middle" font-size="18" font-weight="650" fill="#aa5b18">5 条</text>
+<text x="524.5" y="383.78" text-anchor="middle" font-size="17" font-weight="580" fill="#536579">第 6 步</text>
+<path d="M38 351L556 351" stroke="#e6b784" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="627" y="119.14" text-anchor="start" font-size="21" font-weight="670" fill="#1d7a4f">每条路径累计回放</text>
+<text x="628" y="180.8" text-anchor="start" font-size="20" font-weight="600" fill="#1f2d3d">3 个 SID</text>
+<text x="763" y="180.12" text-anchor="start" font-size="18" font-weight="600" fill="#536579">2 步</text>
+<text x="959" y="181.82" text-anchor="end" font-size="23" font-weight="700" fill="#1d7a4f">1 条</text>
+<path d="M628 217L957 217" stroke="#8bc5ab" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="628" y="265.8" text-anchor="start" font-size="20" font-weight="600" fill="#1f2d3d">7 个 SID</text>
+<text x="763" y="265.12" text-anchor="start" font-size="18" font-weight="600" fill="#536579">6 步</text>
+<text x="959" y="266.82" text-anchor="end" font-size="23" font-weight="700" fill="#1d7a4f">15 条</text>
+<path d="M628 302L957 302" stroke="#8bc5ab" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="628" y="350.8" text-anchor="start" font-size="20" font-weight="600" fill="#1f2d3d">33 个 SID</text>
+<text x="763" y="350.12" text-anchor="start" font-size="18" font-weight="600" fill="#536579">32 步</text>
+<text x="959" y="351.82" text-anchor="end" font-size="23" font-weight="700" fill="#1d7a4f">496 条</text>
+<rect x="12" y="429" width="976" height="48" rx="10" fill="#fffbf5" stroke="#e6b784" stroke-width="1.5"/>
+<text x="500" y="459.8" text-anchor="middle" font-size="20" font-weight="600" fill="#aa5b18">每多生成一步，新写入的记录数保持不变，回放旧记录的次数随路径长度增加。</text>
+</svg>

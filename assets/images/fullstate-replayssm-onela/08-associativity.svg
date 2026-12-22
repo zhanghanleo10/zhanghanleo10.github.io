@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="499" viewBox="0 0 1000 499" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">同一个矩阵乘向量可以改写成一次点积和一次向量缩放</title>
+<desc id="desc">上行先算外积 δkᵀ，下行先算标量 kᵀx，再缩放 δ。后者省掉了中间矩阵。</desc>
+<defs>
+<marker id="a3a5a8c" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#3a5a8c"/></marker>
+<marker id="aaa5b18" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#aa5b18"/></marker>
+<marker id="a1d7a4f" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1d7a4f"/></marker>
+<marker id="a65788e" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#65788e"/></marker>
+<marker id="a1f2d3d" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1f2d3d"/></marker>
+<marker id="ab43d34" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#b43d34"/></marker>
+</defs>
+<rect width="1000" height="499" fill="#fff"/>
+<rect x="12" y="13" width="6" height="29" rx="3" fill="#1d7a4f" stroke="none" stroke-width="1.5"/>
+<text x="32" y="35.84" text-anchor="start" font-size="26" font-weight="700" fill="#1f2d3d">把乘法顺序换一下，回放时就能省掉外积</text>
+<text x="984" y="34.12" text-anchor="end" font-size="18" font-weight="650" fill="#1d7a4f">PROJECTION REPLAY</text>
+<path d="M12 58L988 58" stroke="#dce4ee" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="12" y="77" width="976" height="162" rx="13" fill="#fffbf5" stroke="#e6b784" stroke-width="1.5"/>
+<rect x="12" y="257" width="976" height="164" rx="13" fill="#f3fbf6" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="34" y="116.48" text-anchor="start" font-size="22" font-weight="700" fill="#aa5b18">先做外积</text>
+<text x="34" y="150.14" text-anchor="start" font-size="21" font-weight="620" fill="#aa5b18">再乘 x</text>
+<rect x="208" y="101" width="18" height="80" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<path d="M209 117L225 117" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M209 133L225 133" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M209 149L225 149" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M209 165L225 165" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="217" y="214.8" text-anchor="middle" font-size="20" font-weight="650" fill="#aa5b18">δ</text>
+<text x="256" y="149.5" text-anchor="middle" font-size="25" font-weight="500" fill="#536579">×</text>
+<rect x="284" y="132" width="80" height="18" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<path d="M300 133L300 149" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M316 133L316 149" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M332 133L332 149" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M348 133L348 149" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="324" y="185.8" text-anchor="middle" font-size="20" font-weight="650" fill="#aa5b18">kᵀ</text>
+<path d="M386 141L458 141" stroke="#aa5b18" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#aaa5b18)"/>
+<rect x="479" y="101" width="80" height="80" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<path d="M495 102L495 180" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M511 102L511 180" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M527 102L527 180" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M543 102L543 180" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M480 117L558 117" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M480 133L558 133" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M480 149L558 149" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M480 165L558 165" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="519" y="214.8" text-anchor="middle" font-size="20" font-weight="650" fill="#aa5b18">128 × 128</text>
+<text x="602" y="149.5" text-anchor="middle" font-size="25" font-weight="500" fill="#536579">×</text>
+<rect x="638" y="101" width="18" height="80" rx="2" fill="#dbe7f7" stroke="#3a5a8c" stroke-width="1.8"/>
+<path d="M639 117L655 117" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M639 133L655 133" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M639 149L655 149" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M639 165L655 165" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="647" y="214.8" text-anchor="middle" font-size="20" font-weight="650" fill="#3a5a8c">x</text>
+<path d="M691 141L814 141" stroke="#aa5b18" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#aaa5b18)"/>
+<rect x="843" y="101" width="18" height="80" rx="2" fill="#cdeedd" stroke="#1d7a4f" stroke-width="1.8"/>
+<path d="M844 117L860 117" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M844 133L860 133" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M844 149L860 149" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M844 165L860 165" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="884" y="147.8" text-anchor="start" font-size="20" font-weight="650" fill="#1d7a4f">128 维</text>
+<text x="34" y="296.48" text-anchor="start" font-size="22" font-weight="700" fill="#1d7a4f">先做点积</text>
+<text x="34" y="330.14" text-anchor="start" font-size="21" font-weight="620" fill="#1d7a4f">再缩放 δ</text>
+<rect x="178" y="315" width="80" height="18" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<path d="M194 316L194 332" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M210 316L210 332" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M226 316L226 332" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M242 316L242 332" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="218" y="369.8" text-anchor="middle" font-size="20" font-weight="650" fill="#aa5b18">kᵀ</text>
+<text x="288" y="332.5" text-anchor="middle" font-size="25" font-weight="500" fill="#536579">×</text>
+<rect x="324" y="284" width="18" height="80" rx="2" fill="#dbe7f7" stroke="#3a5a8c" stroke-width="1.8"/>
+<path d="M325 300L341 300" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M325 316L341 316" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M325 332L341 332" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M325 348L341 348" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="333" y="397.8" text-anchor="middle" font-size="20" font-weight="650" fill="#3a5a8c">x</text>
+<path d="M386 324L458 324" stroke="#1d7a4f" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<circle cx="519" cy="324" r="12" fill="#1d7a4f"/>
+<text x="519" y="397.8" text-anchor="middle" font-size="20" font-weight="650" fill="#1d7a4f">1 个标量</text>
+<text x="602" y="332.5" text-anchor="middle" font-size="25" font-weight="500" fill="#536579">×</text>
+<rect x="638" y="284" width="18" height="80" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<path d="M639 300L655 300" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M639 316L655 316" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M639 332L655 332" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M639 348L655 348" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="647" y="397.8" text-anchor="middle" font-size="20" font-weight="650" fill="#aa5b18">δ</text>
+<path d="M691 324L814 324" stroke="#1d7a4f" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="843" y="284" width="18" height="80" rx="2" fill="#cdeedd" stroke="#1d7a4f" stroke-width="1.8"/>
+<path d="M844 300L860 300" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M844 316L860 316" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M844 332L860 332" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M844 348L860 348" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="884" y="330.8" text-anchor="start" font-size="20" font-weight="650" fill="#1d7a4f">128 维</text>
+<rect x="12" y="439" width="976" height="48" rx="10" fill="#f3fbf6" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="500" y="469.8" text-anchor="middle" font-size="20" font-weight="600" fill="#1d7a4f">两条路径得到相同的增量。令 x 分别取当前的 k 和 q，就得到了两条投影的更新。</text>
+</svg>

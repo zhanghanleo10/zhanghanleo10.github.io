@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="430" viewBox="0 0 1000 430" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">分叉时两个孩子必须读到同一份父状态</title>
+<desc id="desc">从相同的父状态分别计算 AX 和 AY。若 X 提前覆盖父槽，Y 会沿着错误的 AXY 路径计算。</desc>
+<defs>
+<marker id="a3a5a8c" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#3a5a8c"/></marker>
+<marker id="aaa5b18" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#aa5b18"/></marker>
+<marker id="a1d7a4f" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1d7a4f"/></marker>
+<marker id="a65788e" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#65788e"/></marker>
+<marker id="a1f2d3d" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1f2d3d"/></marker>
+<marker id="ab43d34" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#b43d34"/></marker>
+</defs>
+<rect width="1000" height="430" fill="#fff"/>
+<rect x="12" y="13" width="6" height="29" rx="3" fill="#3a5a8c" stroke="none" stroke-width="1.5"/>
+<text x="32" y="35.84" text-anchor="start" font-size="26" font-weight="700" fill="#1f2d3d">X 和 Y 都来自 A，能直接覆盖父槽吗？</text>
+<text x="984" y="34.12" text-anchor="end" font-size="18" font-weight="650" fill="#3a5a8c">FULLSTATE</text>
+<path d="M12 58L988 58" stroke="#dce4ee" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="12" y="77" width="475" height="275" rx="13" fill="#f3fbf6" stroke="#8bc5ab" stroke-width="1.5"/>
+<rect x="505" y="77" width="483" height="275" rx="13" fill="#fff6f4" stroke="#db9c93" stroke-width="1.5"/>
+<text x="34" y="117.48" text-anchor="start" font-size="22" font-weight="700" fill="#1d7a4f">安全  ·  父槽只读，分开写结果</text>
+<text x="528" y="117.48" text-anchor="start" font-size="22" font-weight="700" fill="#b43d34">出错  ·  X 先覆盖，Y 再读取</text>
+<rect x="63" y="189" width="78" height="78" rx="2" fill="#dbe7f7" stroke="#3a5a8c" stroke-width="1.8"/>
+<path d="M78.6 190L78.6 266" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M94.2 190L94.2 266" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M109.8 190L109.8 266" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M125.4 190L125.4 266" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M64 204.6L140 204.6" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M64 220.2L140 220.2" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M64 235.8L140 235.8" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M64 251.4L140 251.4" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="102" y="304.14" text-anchor="middle" font-size="21" font-weight="650" fill="#3a5a8c">A</text>
+<path d="M155 228L337 181" stroke="#1d7a4f" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<text x="238" y="172.46" text-anchor="middle" font-size="19" font-weight="600" fill="#1d7a4f">输入 X</text>
+<rect x="351" y="149" width="64" height="64" rx="2" fill="#cdeedd" stroke="#1d7a4f" stroke-width="1.8"/>
+<path d="M367 150L367 212" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M383 150L383 212" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M399 150L399 212" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M352 165L414 165" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M352 181L414 181" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M352 197L414 197" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="427" y="187.8" text-anchor="start" font-size="20" font-weight="700" fill="#1d7a4f">AX</text>
+<path d="M155 228L337 283" stroke="#1d7a4f" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<text x="238" y="292.46" text-anchor="middle" font-size="19" font-weight="600" fill="#1d7a4f">输入 Y</text>
+<rect x="351" y="251" width="64" height="64" rx="2" fill="#cdeedd" stroke="#1d7a4f" stroke-width="1.8"/>
+<path d="M367 252L367 314" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M383 252L383 314" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M399 252L399 314" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M352 267L414 267" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M352 283L414 283" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M352 299L414 299" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="427" y="289.8" text-anchor="start" font-size="20" font-weight="700" fill="#1d7a4f">AY</text>
+<rect x="542" y="189" width="70" height="70" rx="2" fill="#dbe7f7" stroke="#3a5a8c" stroke-width="1.8"/>
+<path d="M556 190L556 258" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M570 190L570 258" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M584 190L584 258" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M598 190L598 258" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M543 203L611 203" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M543 217L611 217" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M543 231L611 231" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M543 245L611 245" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="577" y="298.14" text-anchor="middle" font-size="21" font-weight="700" fill="#3a5a8c">A</text>
+<path d="M622 224L702 224" stroke="#aa5b18" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#aaa5b18)"/>
+<text x="662" y="205.14" text-anchor="middle" font-size="21" font-weight="650" fill="#aa5b18">X</text>
+<rect x="712" y="189" width="70" height="70" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<path d="M726 190L726 258" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M740 190L740 258" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M754 190L754 258" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M768 190L768 258" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M713 203L781 203" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M713 217L781 217" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M713 231L781 231" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M713 245L781 245" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="747" y="298.14" text-anchor="middle" font-size="21" font-weight="700" fill="#aa5b18">AX</text>
+<path d="M792 224L872 224" stroke="#b43d34" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ab43d34)"/>
+<text x="832" y="205.14" text-anchor="middle" font-size="21" font-weight="650" fill="#b43d34">Y</text>
+<rect x="882" y="189" width="70" height="70" rx="2" fill="#ffe0da" stroke="#b43d34" stroke-width="1.8"/>
+<path d="M896 190L896 258" stroke="#b43d34" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M910 190L910 258" stroke="#b43d34" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M924 190L924 258" stroke="#b43d34" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M938 190L938 258" stroke="#b43d34" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M883 203L951 203" stroke="#b43d34" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M883 217L951 217" stroke="#b43d34" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M883 231L951 231" stroke="#b43d34" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M883 245L951 245" stroke="#b43d34" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="917" y="298.14" text-anchor="middle" font-size="21" font-weight="700" fill="#b43d34">AXY</text>
+<rect x="12" y="370" width="976" height="48" rx="10" fill="#f6f8fa" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="500" y="400.8" text-anchor="middle" font-size="20" font-weight="600" fill="#536579">保持正确的关键是两个孩子读到同一个 A。是否复制父矩阵，取决于写入槽的安排。</text>
+</svg>

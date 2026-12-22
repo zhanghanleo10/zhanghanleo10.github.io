@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="479" viewBox="0 0 1000 479" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">连续三步都投影同一份上下文，回放零、一、两条旧记录</title>
+<desc id="desc">第 1 步处理 A，第 2 步处理 Y，第 3 步处理 M。变化的是当前的两个方向与需要读取的历史记录。</desc>
+<defs>
+<marker id="a3a5a8c" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#3a5a8c"/></marker>
+<marker id="aaa5b18" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#aa5b18"/></marker>
+<marker id="a1d7a4f" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1d7a4f"/></marker>
+<marker id="a65788e" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#65788e"/></marker>
+<marker id="a1f2d3d" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1f2d3d"/></marker>
+<marker id="ab43d34" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#b43d34"/></marker>
+</defs>
+<rect width="1000" height="479" fill="#fff"/>
+<rect x="12" y="13" width="6" height="29" rx="3" fill="#1d7a4f" stroke="none" stroke-width="1.5"/>
+<text x="32" y="35.84" text-anchor="start" font-size="26" font-weight="700" fill="#1f2d3d">下一步来了，为什么要再次从共享状态开始？</text>
+<text x="984" y="34.12" text-anchor="end" font-size="18" font-weight="650" fill="#1d7a4f">ONELA  /  DECODE</text>
+<path d="M12 58L988 58" stroke="#dce4ee" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="102" y="105.8" text-anchor="middle" font-size="20" font-weight="600" fill="#536579">本步输入</text>
+<text x="317" y="105.8" text-anchor="middle" font-size="20" font-weight="600" fill="#536579">初始投影</text>
+<text x="630" y="105.8" text-anchor="middle" font-size="20" font-weight="600" fill="#536579">按路径回放旧记录</text>
+<text x="904" y="105.8" text-anchor="middle" font-size="20" font-weight="600" fill="#536579">本步追加</text>
+<rect x="12" y="134" width="976" height="78" rx="13" fill="#f6f8fa" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="32" y="149" width="141" height="48" rx="9" fill="#3a5a8c" stroke="#3a5a8c" stroke-width="1.5"/>
+<text x="102.5" y="179.46" text-anchor="middle" font-size="19" font-weight="650" fill="#fff">第 1 步  ·  A</text>
+<path d="M185 173L216 173" stroke="#65788e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a65788e)"/>
+<rect x="234" y="149" width="48" height="48" rx="2" fill="#cdeedd" stroke="#1d7a4f" stroke-width="1.8"/>
+<path d="M246 150L246 196" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M258 150L258 196" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M270 150L270 196" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M235 161L281 161" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M235 173L281 173" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M235 185L281 185" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="306" y="181.16" text-anchor="middle" font-size="24" font-weight="550" fill="#536579">×</text>
+<rect x="332" y="152" width="77" height="42" rx="9" fill="#fff" stroke="#9aaccc" stroke-width="1.5"/>
+<text x="370.5" y="179.8" text-anchor="middle" font-size="20" font-weight="650" fill="#3a5a8c">k , q</text>
+<path d="M427 173L488 173" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<text x="629" y="179.46" text-anchor="middle" font-size="19" font-weight="520" fill="#536579">没有祖先</text>
+<path d="M770 173L816 173" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="833" y="150" width="135" height="46" rx="9" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="900.5" y="179.46" text-anchor="middle" font-size="19" font-weight="650" fill="#aa5b18">写记录 A</text>
+<rect x="12" y="225" width="976" height="78" rx="13" fill="#f6f8fa" stroke="#cbd5e1" stroke-width="1.5"/>
+<rect x="32" y="240" width="141" height="48" rx="9" fill="#3a5a8c" stroke="#3a5a8c" stroke-width="1.5"/>
+<text x="102.5" y="270.46" text-anchor="middle" font-size="19" font-weight="650" fill="#fff">第 2 步  ·  Y</text>
+<path d="M185 264L216 264" stroke="#65788e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a65788e)"/>
+<rect x="234" y="240" width="48" height="48" rx="2" fill="#cdeedd" stroke="#1d7a4f" stroke-width="1.8"/>
+<path d="M246 241L246 287" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M258 241L258 287" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M270 241L270 287" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M235 252L281 252" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M235 264L281 264" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M235 276L281 276" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="306" y="272.16" text-anchor="middle" font-size="24" font-weight="550" fill="#536579">×</text>
+<rect x="332" y="243" width="77" height="42" rx="9" fill="#fff" stroke="#9aaccc" stroke-width="1.5"/>
+<text x="370.5" y="270.8" text-anchor="middle" font-size="20" font-weight="650" fill="#3a5a8c">k , q</text>
+<path d="M427 264L488 264" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="577" y="243" width="104" height="42" rx="9" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="629" y="270.46" text-anchor="middle" font-size="19" font-weight="650" fill="#1d7a4f">记录 A</text>
+<path d="M770 264L816 264" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="833" y="241" width="135" height="46" rx="9" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="900.5" y="270.46" text-anchor="middle" font-size="19" font-weight="650" fill="#aa5b18">写记录 Y</text>
+<rect x="12" y="316" width="976" height="78" rx="13" fill="#f3fbf6" stroke="#8bc5ab" stroke-width="1.5"/>
+<rect x="32" y="331" width="141" height="48" rx="9" fill="#3a5a8c" stroke="#3a5a8c" stroke-width="1.5"/>
+<text x="102.5" y="361.46" text-anchor="middle" font-size="19" font-weight="650" fill="#fff">第 3 步  ·  M</text>
+<path d="M185 355L216 355" stroke="#65788e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a65788e)"/>
+<rect x="234" y="331" width="48" height="48" rx="2" fill="#cdeedd" stroke="#1d7a4f" stroke-width="1.8"/>
+<path d="M246 332L246 378" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M258 332L258 378" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M270 332L270 378" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M235 343L281 343" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M235 355L281 355" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M235 367L281 367" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="306" y="363.16" text-anchor="middle" font-size="24" font-weight="550" fill="#536579">×</text>
+<rect x="332" y="334" width="77" height="42" rx="9" fill="#fff" stroke="#9aaccc" stroke-width="1.5"/>
+<text x="370.5" y="361.8" text-anchor="middle" font-size="20" font-weight="650" fill="#3a5a8c">k , q</text>
+<path d="M427 355L488 355" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="502" y="334" width="104" height="42" rx="9" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="554" y="361.46" text-anchor="middle" font-size="19" font-weight="650" fill="#1d7a4f">记录 A</text>
+<path d="M616 355L644 355" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="654" y="334" width="104" height="42" rx="9" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="706" y="361.46" text-anchor="middle" font-size="19" font-weight="650" fill="#1d7a4f">记录 Y</text>
+<path d="M770 355L816 355" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="833" y="332" width="135" height="46" rx="9" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="900.5" y="361.46" text-anchor="middle" font-size="19" font-weight="650" fill="#aa5b18">写记录 M</text>
+<rect x="12" y="419" width="976" height="48" rx="10" fill="#f3fbf6" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="500" y="449.8" text-anchor="middle" font-size="20" font-weight="600" fill="#1d7a4f">每步的 k、q 都来自左侧的当前 token。共享矩阵保持不变，历史记录逐步增加。</text>
+</svg>

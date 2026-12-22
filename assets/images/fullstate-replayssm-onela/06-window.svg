@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="482" viewBox="0 0 1000 482" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">ReplaySSM 在窗口满时写回 S₄</title>
+<desc id="desc">前四步都读 S₀，分别回放零、一、二、三条旧记录。第 4 步写回 S₄ 后，第 5 步无需回放。</desc>
+<defs>
+<marker id="a3a5a8c" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#3a5a8c"/></marker>
+<marker id="aaa5b18" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#aa5b18"/></marker>
+<marker id="a1d7a4f" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1d7a4f"/></marker>
+<marker id="a65788e" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#65788e"/></marker>
+<marker id="a1f2d3d" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1f2d3d"/></marker>
+<marker id="ab43d34" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#b43d34"/></marker>
+</defs>
+<rect width="1000" height="482" fill="#fff"/>
+<rect x="12" y="13" width="6" height="29" rx="3" fill="#aa5b18" stroke="none" stroke-width="1.5"/>
+<text x="32" y="35.84" text-anchor="start" font-size="26" font-weight="700" fill="#1f2d3d">窗口长度为 4 时，哪一步写回整张矩阵？</text>
+<text x="984" y="34.12" text-anchor="end" font-size="18" font-weight="650" fill="#aa5b18">REPLAYSSM</text>
+<path d="M12 58L988 58" stroke="#dce4ee" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="24" y="113.8" text-anchor="start" font-size="20" font-weight="600" fill="#536579">当前输入</text>
+<text x="24" y="195.8" text-anchor="start" font-size="20" font-weight="600" fill="#536579">读取检查点</text>
+<text x="24" y="281.8" text-anchor="start" font-size="20" font-weight="600" fill="#536579">回放旧记录</text>
+<text x="24" y="370.8" text-anchor="start" font-size="20" font-weight="600" fill="#536579">本步写入</text>
+<rect x="153" y="77" width="156" height="328" rx="13" fill="#fffbf5" stroke="#e6b784" stroke-width="1.5"/>
+<text x="231" y="113.8" text-anchor="middle" font-size="20" font-weight="680" fill="#aa5b18">第 1 步  ·  A</text>
+<path d="M167 137L295 137" stroke="#e6b784" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="186" y="164" width="48" height="48" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<path d="M198 165L198 211" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M210 165L210 211" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M222 165L222 211" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M187 176L233 176" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M187 188L233 188" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M187 200L233 200" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="246" y="196.48" text-anchor="start" font-size="22" font-weight="650" fill="#aa5b18">S₀</text>
+<text x="231" y="281.8" text-anchor="middle" font-size="20" font-weight="520" fill="#536579">空</text>
+<path d="M167 321L295 321" stroke="#e6b784" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="171" y="340" width="120" height="46" rx="9" fill="#fff" stroke="#e6b784" stroke-width="1.5"/>
+<text x="231" y="369.8" text-anchor="middle" font-size="20" font-weight="650" fill="#aa5b18">记录 A</text>
+<rect x="322" y="77" width="156" height="328" rx="13" fill="#fffbf5" stroke="#e6b784" stroke-width="1.5"/>
+<text x="400" y="113.8" text-anchor="middle" font-size="20" font-weight="680" fill="#aa5b18">第 2 步  ·  Y</text>
+<path d="M336 137L464 137" stroke="#e6b784" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="355" y="164" width="48" height="48" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<path d="M367 165L367 211" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M379 165L379 211" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M391 165L391 211" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M356 176L402 176" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M356 188L402 188" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M356 200L402 200" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="415" y="196.48" text-anchor="start" font-size="22" font-weight="650" fill="#aa5b18">S₀</text>
+<rect x="378" y="254" width="38" height="42" rx="9" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="397" y="281.8" text-anchor="middle" font-size="20" font-weight="650" fill="#aa5b18">A</text>
+<path d="M336 321L464 321" stroke="#e6b784" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="340" y="340" width="120" height="46" rx="9" fill="#fff" stroke="#e6b784" stroke-width="1.5"/>
+<text x="400" y="369.8" text-anchor="middle" font-size="20" font-weight="650" fill="#aa5b18">记录 Y</text>
+<rect x="491" y="77" width="156" height="328" rx="13" fill="#fffbf5" stroke="#e6b784" stroke-width="1.5"/>
+<text x="569" y="113.8" text-anchor="middle" font-size="20" font-weight="680" fill="#aa5b18">第 3 步  ·  M</text>
+<path d="M505 137L633 137" stroke="#e6b784" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="524" y="164" width="48" height="48" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<path d="M536 165L536 211" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M548 165L548 211" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M560 165L560 211" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M525 176L571 176" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M525 188L571 188" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M525 200L571 200" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="584" y="196.48" text-anchor="start" font-size="22" font-weight="650" fill="#aa5b18">S₀</text>
+<rect x="525" y="254" width="38" height="42" rx="9" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="544" y="281.8" text-anchor="middle" font-size="20" font-weight="650" fill="#aa5b18">A</text>
+<rect x="569" y="254" width="38" height="42" rx="9" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="588" y="281.8" text-anchor="middle" font-size="20" font-weight="650" fill="#aa5b18">Y</text>
+<path d="M505 321L633 321" stroke="#e6b784" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="509" y="340" width="120" height="46" rx="9" fill="#fff" stroke="#e6b784" stroke-width="1.5"/>
+<text x="569" y="369.8" text-anchor="middle" font-size="20" font-weight="650" fill="#aa5b18">记录 M</text>
+<rect x="660" y="77" width="156" height="328" rx="13" fill="#fffbf5" stroke="#e6b784" stroke-width="1.5"/>
+<text x="738" y="113.8" text-anchor="middle" font-size="20" font-weight="680" fill="#aa5b18">第 4 步  ·  Z</text>
+<path d="M674 137L802 137" stroke="#e6b784" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="693" y="164" width="48" height="48" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<path d="M705 165L705 211" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M717 165L717 211" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M729 165L729 211" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M694 176L740 176" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M694 188L740 188" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M694 200L740 200" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="753" y="196.48" text-anchor="start" font-size="22" font-weight="650" fill="#aa5b18">S₀</text>
+<rect x="672" y="254" width="38" height="42" rx="9" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="691" y="281.8" text-anchor="middle" font-size="20" font-weight="650" fill="#aa5b18">A</text>
+<rect x="716" y="254" width="38" height="42" rx="9" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="735" y="281.8" text-anchor="middle" font-size="20" font-weight="650" fill="#aa5b18">Y</text>
+<rect x="760" y="254" width="38" height="42" rx="9" fill="#fde2c4" stroke="#e6b784" stroke-width="1.5"/>
+<text x="779" y="281.8" text-anchor="middle" font-size="20" font-weight="650" fill="#aa5b18">M</text>
+<path d="M674 321L802 321" stroke="#e6b784" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="670" y="340" width="136" height="46" rx="9" fill="#aa5b18" stroke="#aa5b18" stroke-width="1.5"/>
+<text x="738" y="369.12" text-anchor="middle" font-size="18" font-weight="650" fill="#fff">记录 Z ＋ S₄</text>
+<rect x="829" y="77" width="156" height="328" rx="13" fill="#f3fbf6" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="907" y="113.8" text-anchor="middle" font-size="20" font-weight="680" fill="#1d7a4f">第 5 步  ·  U</text>
+<path d="M843 137L971 137" stroke="#8bc5ab" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="862" y="164" width="48" height="48" rx="2" fill="#cdeedd" stroke="#1d7a4f" stroke-width="1.8"/>
+<path d="M874 165L874 211" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M886 165L886 211" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M898 165L898 211" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M863 176L909 176" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M863 188L909 188" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M863 200L909 200" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="922" y="196.48" text-anchor="start" font-size="22" font-weight="650" fill="#1d7a4f">S₄</text>
+<text x="907" y="281.8" text-anchor="middle" font-size="20" font-weight="520" fill="#536579">空</text>
+<path d="M843 321L971 321" stroke="#8bc5ab" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="847" y="340" width="120" height="46" rx="9" fill="#fff" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="907" y="369.8" text-anchor="middle" font-size="20" font-weight="650" fill="#1d7a4f">记录 U</text>
+<rect x="12" y="423" width="976" height="48" rx="10" fill="#fffbf5" stroke="#e6b784" stroke-width="1.5"/>
+<text x="500" y="453.8" text-anchor="middle" font-size="20" font-weight="600" fill="#aa5b18">第 4 步把 A、Y、M、Z 的影响合进 S₄，清空窗口。第 5 步从 S₄ 出发。</text>
+</svg>

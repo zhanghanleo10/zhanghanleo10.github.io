@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="385" viewBox="0 0 1000 385" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">从独立矩阵到窗口记录，再到共享上下文与分支记录</title>
+<desc id="desc">FullState 的独立矩阵、ReplaySSM 的单条序列窗口和 OneLA 的共享矩阵与分支记录。</desc>
+<defs>
+<marker id="a3a5a8c" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#3a5a8c"/></marker>
+<marker id="aaa5b18" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#aa5b18"/></marker>
+<marker id="a1d7a4f" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1d7a4f"/></marker>
+<marker id="a65788e" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#65788e"/></marker>
+<marker id="a1f2d3d" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1f2d3d"/></marker>
+<marker id="ab43d34" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#b43d34"/></marker>
+</defs>
+<rect width="1000" height="385" fill="#fff"/>
+<rect x="12" y="12" width="316" height="361" rx="13" fill="#f5f8fd" stroke="#9aaccc" stroke-width="1.5"/>
+<text x="170" y="57.52" text-anchor="middle" font-size="28" font-weight="720" fill="#3a5a8c">FullState</text>
+<text x="170" y="94.14" text-anchor="middle" font-size="21" font-weight="620" fill="#1f2d3d">每条 Beam 存最新矩阵</text>
+<path d="M34 115L306 115" stroke="#9aaccc" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M34 298L306 298" stroke="#9aaccc" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="170" y="340.8" text-anchor="middle" font-size="20" font-weight="650" fill="#3a5a8c">每步写回整张矩阵</text>
+<rect x="342" y="12" width="316" height="361" rx="13" fill="#fffbf5" stroke="#e6b784" stroke-width="1.5"/>
+<text x="500" y="57.52" text-anchor="middle" font-size="28" font-weight="720" fill="#aa5b18">ReplaySSM</text>
+<text x="500" y="94.14" text-anchor="middle" font-size="21" font-weight="620" fill="#1f2d3d">窗口内先存更新记录</text>
+<path d="M364 115L636 115" stroke="#e6b784" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M364 298L636 298" stroke="#e6b784" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="500" y="340.8" text-anchor="middle" font-size="20" font-weight="650" fill="#aa5b18">窗口满了再写回矩阵</text>
+<rect x="672" y="12" width="316" height="361" rx="13" fill="#f3fbf6" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="830" y="57.52" text-anchor="middle" font-size="28" font-weight="720" fill="#1d7a4f">OneLA</text>
+<text x="830" y="94.14" text-anchor="middle" font-size="21" font-weight="620" fill="#1f2d3d">同一请求共享起点</text>
+<path d="M694 115L966 115" stroke="#8bc5ab" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M694 298L966 298" stroke="#8bc5ab" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="830" y="340.8" text-anchor="middle" font-size="20" font-weight="650" fill="#1d7a4f">只回放两个投影向量</text>
+<rect x="40" y="160" width="76" height="76" rx="2" fill="#dbe7f7" stroke="#3a5a8c" stroke-width="1.8"/>
+<path d="M55.2 161L55.2 235" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M70.4 161L70.4 235" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M85.6 161L85.6 235" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M100.8 161L100.8 235" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M41 175.2L115 175.2" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M41 190.4L115 190.4" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M41 205.6L115 205.6" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M41 220.8L115 220.8" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="78" y="270.8" text-anchor="middle" font-size="20" font-weight="650" fill="#3a5a8c">AX</text>
+<rect x="131" y="160" width="76" height="76" rx="2" fill="#dbe7f7" stroke="#3a5a8c" stroke-width="1.8"/>
+<path d="M146.2 161L146.2 235" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M161.4 161L161.4 235" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M176.6 161L176.6 235" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M191.8 161L191.8 235" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M132 175.2L206 175.2" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M132 190.4L206 190.4" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M132 205.6L206 205.6" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M132 220.8L206 220.8" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="169" y="270.8" text-anchor="middle" font-size="20" font-weight="650" fill="#3a5a8c">AY</text>
+<rect x="222" y="160" width="76" height="76" rx="2" fill="#dbe7f7" stroke="#3a5a8c" stroke-width="1.8"/>
+<path d="M237.2 161L237.2 235" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M252.4 161L252.4 235" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M267.6 161L267.6 235" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M282.8 161L282.8 235" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M223 175.2L297 175.2" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M223 190.4L297 190.4" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M223 205.6L297 205.6" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M223 220.8L297 220.8" stroke="#3a5a8c" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="260" y="270.8" text-anchor="middle" font-size="20" font-weight="650" fill="#3a5a8c">CT</text>
+<rect x="367" y="160" width="76" height="76" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<path d="M382.2 161L382.2 235" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M397.4 161L397.4 235" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M412.6 161L412.6 235" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M427.8 161L427.8 235" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M368 175.2L442 175.2" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M368 190.4L442 190.4" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M368 205.6L442 205.6" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M368 220.8L442 220.8" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="405" y="270.46" text-anchor="middle" font-size="19" font-weight="650" fill="#aa5b18">检查点</text>
+<path d="M461 198L494 198" stroke="#aa5b18" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#aaa5b18)"/>
+<rect x="512" y="158" width="22" height="22" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<rect x="540" y="158" width="42" height="22" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<path d="M550.5 159L550.5 179" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M561 159L561 179" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M571.5 159L571.5 179" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="588" y="158" width="42" height="22" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<path d="M598.5 159L598.5 179" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M609 159L609 179" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M619.5 159L619.5 179" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="512" y="187" width="22" height="22" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<rect x="540" y="187" width="42" height="22" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<path d="M550.5 188L550.5 208" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M561 188L561 208" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M571.5 188L571.5 208" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="588" y="187" width="42" height="22" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<path d="M598.5 188L598.5 208" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M609 188L609 208" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M619.5 188L619.5 208" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="512" y="216" width="22" height="22" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<rect x="540" y="216" width="42" height="22" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<path d="M550.5 217L550.5 237" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M561 217L561 237" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M571.5 217L571.5 237" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="588" y="216" width="42" height="22" rx="2" fill="#fde2c4" stroke="#aa5b18" stroke-width="1.8"/>
+<path d="M598.5 217L598.5 237" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M609 217L609 237" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M619.5 217L619.5 237" stroke="#aa5b18" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="571" y="270.46" text-anchor="middle" font-size="19" font-weight="650" fill="#aa5b18">三步记录</text>
+<rect x="693" y="162" width="72" height="72" rx="2" fill="#cdeedd" stroke="#1d7a4f" stroke-width="1.8"/>
+<path d="M707.4 163L707.4 233" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M721.8 163L721.8 233" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M736.2 163L736.2 233" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M750.6 163L750.6 233" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M694 176.4L764 176.4" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M694 190.8L764 190.8" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M694 205.2L764 205.2" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M694 219.6L764 219.6" stroke="#1d7a4f" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="729" y="270.46" text-anchor="middle" font-size="19" font-weight="650" fill="#1d7a4f">共享 S</text>
+<path d="M767 198L795 169" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<path d="M846 169L888 143" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="892" y="124" width="64" height="38" rx="9" fill="#fff" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="924" y="149.8" text-anchor="middle" font-size="20" font-weight="650" fill="#1d7a4f">X</text>
+<path d="M767 198L795 169" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<path d="M846 169L888 195" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="892" y="176" width="64" height="38" rx="9" fill="#fff" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="924" y="201.8" text-anchor="middle" font-size="20" font-weight="650" fill="#1d7a4f">Y</text>
+<path d="M767 198L795 247" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<path d="M846 247L888 247" stroke="#1d7a4f" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="892" y="228" width="64" height="38" rx="9" fill="#fff" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="924" y="253.8" text-anchor="middle" font-size="20" font-weight="650" fill="#1d7a4f">T</text>
+<rect x="796" y="149" width="50" height="40" rx="9" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="821" y="176.14" text-anchor="middle" font-size="21" font-weight="650" fill="#1d7a4f">A</text>
+<rect x="796" y="227" width="50" height="40" rx="9" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="821" y="254.14" text-anchor="middle" font-size="21" font-weight="650" fill="#1d7a4f">C</text>
+</svg>

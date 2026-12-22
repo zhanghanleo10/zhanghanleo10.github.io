@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="495" viewBox="0 0 1000 495" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">从 A、B、C 到 AYM、AXN、AYP 的两轮 Beam 筛选</title>
+<desc id="desc">A 分出 AX 和 AY。AY 下一轮升到首位并分出 AYM 和 AYP，AX 移到第二位。</desc>
+<defs>
+<marker id="a3a5a8c" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#3a5a8c"/></marker>
+<marker id="aaa5b18" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#aa5b18"/></marker>
+<marker id="a1d7a4f" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1d7a4f"/></marker>
+<marker id="a65788e" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#65788e"/></marker>
+<marker id="a1f2d3d" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1f2d3d"/></marker>
+<marker id="ab43d34" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#b43d34"/></marker>
+</defs>
+<rect width="1000" height="495" fill="#fff"/>
+<rect x="12" y="13" width="6" height="29" rx="3" fill="#3a5a8c" stroke="none" stroke-width="1.5"/>
+<text x="32" y="35.84" text-anchor="start" font-size="26" font-weight="700" fill="#1f2d3d">沿着三条候选路径，看两轮全局 Top-3</text>
+<text x="984" y="34.12" text-anchor="end" font-size="18" font-weight="650" fill="#3a5a8c">BEAM SEARCH</text>
+<path d="M12 58L988 58" stroke="#dce4ee" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="95" y="101.14" text-anchor="middle" font-size="21" font-weight="650" fill="#536579">Prefill</text>
+<text x="282" y="101.14" text-anchor="middle" font-size="21" font-weight="650" fill="#536579">首个 SID</text>
+<text x="563" y="101.14" text-anchor="middle" font-size="21" font-weight="650" fill="#536579">第一轮筛选</text>
+<text x="872" y="101.14" text-anchor="middle" font-size="21" font-weight="650" fill="#536579">第二轮筛选</text>
+<path d="M168 244L230 157" stroke="#3a5a8c" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a3a5a8c)"/>
+<rect x="235" y="133" width="94" height="48" rx="9" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1.5"/>
+<text x="282" y="165.16" text-anchor="middle" font-size="24" font-weight="650" fill="#3a5a8c">A</text>
+<path d="M168 244L230 244" stroke="#65788e" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a65788e)" stroke-dasharray="6 5"/>
+<rect x="235" y="220" width="94" height="48" rx="9" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="282" y="252.16" text-anchor="middle" font-size="24" font-weight="650" fill="#65788e">B</text>
+<path d="M168 244L230 331" stroke="#3a5a8c" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a3a5a8c)"/>
+<rect x="235" y="307" width="94" height="48" rx="9" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1.5"/>
+<text x="282" y="339.16" text-anchor="middle" font-size="24" font-weight="650" fill="#3a5a8c">C</text>
+<rect x="18" y="216" width="148" height="56" rx="9" fill="#3a5a8c" stroke="#3a5a8c" stroke-width="1.5"/>
+<text x="92" y="251.82" text-anchor="middle" font-size="23" font-weight="650" fill="#fff">Prompt</text>
+<path d="M331 157L498 157" stroke="#3a5a8c" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a3a5a8c)"/>
+<rect x="503" y="133" width="120" height="48" rx="9" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1.5"/>
+<text x="563" y="164.82" text-anchor="middle" font-size="23" font-weight="650" fill="#3a5a8c">AX</text>
+<path d="M331 157L498 244" stroke="#1d7a4f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="503" y="220" width="120" height="48" rx="9" fill="#1d7a4f" stroke="#1d7a4f" stroke-width="1.5"/>
+<text x="563" y="251.82" text-anchor="middle" font-size="23" font-weight="650" fill="#fff">AY</text>
+<path d="M331 331L498 331" stroke="#65788e" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a65788e)"/>
+<rect x="503" y="307" width="120" height="48" rx="9" fill="#e8edf3" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="563" y="338.82" text-anchor="middle" font-size="23" font-weight="650" fill="#65788e">CT</text>
+<path d="M331 244L385 280" stroke="#b43d34" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<text x="420" y="295.12" text-anchor="middle" font-size="18" font-weight="650" fill="#b43d34">剪枝</text>
+<path d="M626 244L801 157" stroke="#1d7a4f" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="806" y="133" width="132" height="48" rx="9" fill="#1d7a4f" stroke="#1d7a4f" stroke-width="1.5"/>
+<text x="872" y="164.82" text-anchor="middle" font-size="23" font-weight="650" fill="#fff">AYM</text>
+<path d="M626 157L801 244" stroke="#3a5a8c" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a3a5a8c)"/>
+<rect x="806" y="220" width="132" height="48" rx="9" fill="#dbe7f7" stroke="#9aaccc" stroke-width="1.5"/>
+<text x="872" y="251.82" text-anchor="middle" font-size="23" font-weight="650" fill="#3a5a8c">AXN</text>
+<path d="M626 244L801 331" stroke="#1d7a4f" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1d7a4f)"/>
+<rect x="806" y="307" width="132" height="48" rx="9" fill="#cdeedd" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="872" y="338.82" text-anchor="middle" font-size="23" font-weight="650" fill="#1d7a4f">AYP</text>
+<path d="M626 331L680 331" stroke="#b43d34" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<text x="693" y="337.12" text-anchor="start" font-size="18" font-weight="650" fill="#b43d34">剪枝</text>
+<text x="280" y="404.46" text-anchor="middle" font-size="19" font-weight="620" fill="#536579">槽号 0 / 1 / 2</text>
+<text x="563" y="404.8" text-anchor="middle" font-size="20" font-weight="650" fill="#3a5a8c">父槽 [0, 0, 2]</text>
+<text x="872" y="404.8" text-anchor="middle" font-size="20" font-weight="650" fill="#1d7a4f">父槽 [1, 0, 1]</text>
+<rect x="12" y="435" width="976" height="48" rx="10" fill="#f6f8fa" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="500" y="465.8" text-anchor="middle" font-size="20" font-weight="600" fill="#536579">筛选时只选出下一个 token。轮到它作为输入时，才计算它的状态更新。</text>
+</svg>

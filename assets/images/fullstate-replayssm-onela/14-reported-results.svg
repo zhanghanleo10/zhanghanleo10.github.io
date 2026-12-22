@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="513" viewBox="0 0 1000 513" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">在论文图 8 的配置下，三种方案的递推路径累计耗时</title>
+<desc id="desc">FullState、ReplaySSM 和 OneLA 分别耗时 3.00、1.20 和 0.0755 毫秒。下方分别比较 OneLA 与 FullState 的常驻容量、物理读写量和延迟。</desc>
+<defs>
+<marker id="a3a5a8c" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#3a5a8c"/></marker>
+<marker id="aaa5b18" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#aa5b18"/></marker>
+<marker id="a1d7a4f" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1d7a4f"/></marker>
+<marker id="a65788e" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#65788e"/></marker>
+<marker id="a1f2d3d" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#1f2d3d"/></marker>
+<marker id="ab43d34" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L11 5.5L0 11Z" fill="#b43d34"/></marker>
+</defs>
+<rect width="1000" height="513" fill="#fff"/>
+<rect x="12" y="13" width="6" height="29" rx="3" fill="#3a5a8c" stroke="none" stroke-width="1.5"/>
+<text x="32" y="35.84" text-anchor="start" font-size="26" font-weight="700" fill="#1f2d3d">同样生成 3 个 SID，单层递推路径耗时差多少？</text>
+<text x="984" y="34.12" text-anchor="end" font-size="18" font-weight="650" fill="#3a5a8c">ONELA  /  FIG. 8</text>
+<path d="M12 58L988 58" stroke="#dce4ee" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="12" y="77" width="976" height="247" rx="13" fill="#f6f8fa" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="33" y="117.8" text-anchor="start" font-size="20" font-weight="660" fill="#536579">累计耗时  ·  ms</text>
+<text x="959" y="117.4600" text-anchor="end" font-size="19" font-weight="600" fill="#536579">4 个请求 × 512 条 Beam × 2 步 Decode</text>
+<text x="36" y="169.14" text-anchor="start" font-size="21" font-weight="680" fill="#3a5a8c">FullState</text>
+<rect x="217" y="145" width="589" height="34" rx="5" fill="#e4eaf1" stroke="none" stroke-width="1.5"/>
+<rect x="217" y="145" width="589" height="34" rx="4" fill="#3a5a8c" stroke="none" stroke-width="1.5"/>
+<text x="955" y="169.82" text-anchor="end" font-size="23" font-weight="700" fill="#3a5a8c">3.00</text>
+<text x="36" y="227.14" text-anchor="start" font-size="21" font-weight="680" fill="#aa5b18">ReplaySSM</text>
+<rect x="217" y="203" width="589" height="34" rx="5" fill="#e4eaf1" stroke="none" stroke-width="1.5"/>
+<rect x="217" y="203" width="235.6" height="34" rx="4" fill="#aa5b18" stroke="none" stroke-width="1.5"/>
+<text x="955" y="227.82" text-anchor="end" font-size="23" font-weight="700" fill="#aa5b18">1.20</text>
+<text x="36" y="285.14" text-anchor="start" font-size="21" font-weight="680" fill="#1d7a4f">OneLA</text>
+<rect x="217" y="261" width="589" height="34" rx="5" fill="#e4eaf1" stroke="none" stroke-width="1.5"/>
+<rect x="217" y="261" width="14.8231" height="34" rx="4" fill="#1d7a4f" stroke="none" stroke-width="1.5"/>
+<text x="955" y="285.82" text-anchor="end" font-size="23" font-weight="700" fill="#1d7a4f">0.0755</text>
+<rect x="12" y="344" width="316" height="157" rx="13" fill="#f3fbf6" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="170" y="383.46" text-anchor="middle" font-size="19" font-weight="650" fill="#1d7a4f">OneLA  ·  常驻状态</text>
+<text x="170" y="432.52" text-anchor="middle" font-size="28" font-weight="720" fill="#1d7a4f">36.3 MiB</text>
+<text x="170" y="476.12" text-anchor="middle" font-size="18" font-weight="600" fill="#536579">FullState 的 1 / 56.5</text>
+<rect x="342" y="344" width="316" height="157" rx="13" fill="#f3fbf6" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="500" y="383.46" text-anchor="middle" font-size="19" font-weight="650" fill="#1d7a4f">OneLA  ·  物理 DRAM 读写</text>
+<text x="500" y="432.52" text-anchor="middle" font-size="28" font-weight="720" fill="#1d7a4f">161 MiB</text>
+<text x="500" y="476.12" text-anchor="middle" font-size="18" font-weight="600" fill="#536579">FullState 的 1 / 76.9</text>
+<rect x="672" y="344" width="316" height="157" rx="13" fill="#f3fbf6" stroke="#8bc5ab" stroke-width="1.5"/>
+<text x="830" y="383.46" text-anchor="middle" font-size="19" font-weight="650" fill="#1d7a4f">OneLA  ·  递推路径耗时</text>
+<text x="830" y="432.52" text-anchor="middle" font-size="28" font-weight="720" fill="#1d7a4f">0.0755 ms</text>
+<text x="830" y="476.12" text-anchor="middle" font-size="18" font-weight="600" fill="#536579">FullState 的 1 / 39.7</text>
+</svg>
