@@ -15,6 +15,22 @@ math: true
 
 在 Gated DeltaNet（GDN）层里，模型把已经读过的信息保存在一组矩阵里，称为**状态**。以 Qwen3.5-0.8B 的 FP32 递推状态为例，一条路径在一层的状态就有 1 MiB。512 条路径各存一份，单个请求就要 512 MiB，而且每走一步还得读出旧状态、写入新状态。
 
+**假设商品编码还有第 4 位。** 模型沿着 `A → Y → M` 走到这里，已经处理过 A、Y，正要读入 M 来预测下一位。为了用上 A 和 Y 留下的信息，三种方案各要读什么、写什么？
+
+<div style="text-align: center" markdown="0">
+<a href="/assets/images/fullstate-replayssm-onela/00-beam-comparison.svg" aria-label="放大查看三种方案的读写过程和取舍">
+  <picture>
+    <source media="(max-width: 780px)" srcset="/assets/images/fullstate-replayssm-onela/00-beam-comparison-phone.svg" width="520" height="1324">
+    <img src="/assets/images/fullstate-replayssm-onela/00-beam-comparison.svg" width="1040" height="750" alt="输入 M 时，FullState 从 AY 直接续算，但每步都读写整张矩阵。ReplaySSM 在四步窗口内只写回一次矩阵，仍要恢复 AY 的矩阵分块。OneLA 让多条路径共读起点，只在两个向量上回放 A、Y，但路径越长，回放越多。">
+  </picture>
+</a>
+</div>
+
+*从上往下看，[FullState](#fullstate) 让每条路径独立续算，[ReplaySSM](#replayssm) 减少整张矩阵的写回，[OneLA](#onela) 进一步减少重复读取和计算。图中只比较 GDN 状态，点击可放大。*
+
+<details markdown="1">
+<summary style="cursor: pointer">展开图 1，比较三种方案在显存里各存了什么</summary>
+
 [![从独立矩阵到窗口记录，再到共享上下文与分支记录](/assets/images/fullstate-replayssm-onela/01-three-layouts.svg)](/assets/images/fullstate-replayssm-onela/01-three-layouts.svg)
 
 *图 1 · 三种方案在每一步结束时，各自留下了什么？文中所有图片都可以点击放大。*
@@ -22,6 +38,8 @@ math: true
 - [FullState](#fullstate) 给每条路径存一份最新状态。下一步可以直接算，代价是每步都要写回整张矩阵。
 - [ReplaySSM](#replayssm) 先记下每一步的改动，攒够几步再合并。这样能少写矩阵，但每步仍要读起点，重做最近几次更新。
 - [OneLA](#onela) 让同一请求的所有路径共用一份起点。每条路径只计算当前需要的两个向量，GPU 还能让多条路径共用读进来的矩阵数据。
+
+</details>
 
 > **能省多少？** 在 [OneLA 论文图 8](https://arxiv.org/html/2609.12399v1#S4.SS4) 的例子里，4 个请求各保留 512 条 Beam，输出 3 个 SID。从 FullState 换到 OneLA，单层 GDN 保存递推状态所需的显存从 **2 GiB 降到 36.3 MiB**，这部分计算和状态维护的累计耗时从 **3.00 ms 降到 0.0755 ms**。只关心收益和适用条件，可以直接看[性能对比](#results)。
 
